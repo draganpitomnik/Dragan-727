@@ -46,7 +46,7 @@
   function render() {
     $("rows").innerHTML = L.map(function (x, i) {
       return '<article class="row' + (x.q > 0 ? " has" : "") + '" data-i="' + i + '" style="' + (x.q > 0 ? "" : "opacity:.55") + (short(x) ? ";background:#fbeceb;border-color:#e3a9a4" : "") + '"><div class="n">' + (i + 1) + '</div><div class="nm">' + esc(x.p) + '<span class="tp">' + esc(x.t) + '</span>' +
-        (x.q !== x.q0 ? '<br><small style="color:#a8322a">запрошено: ' + x.q0 + " шт" + (x.q === 0 ? " · нет в наличии" : "") + "</small>" : "") + stockTag(x) + '</div><div class="ty">' + esc(x.t) + '</div>' +
+        (x.q0 === 0 && x.q > 0 ? '<br><small style="color:#2f6b3c">＋ добавлено менеджером</small>' : "") + (x.q !== x.q0 && x.q0 > 0 ? '<br><small style="color:#a8322a">запрошено: ' + x.q0 + " шт" + (x.q === 0 ? " · нет в наличии" : "") + "</small>" : "") + stockTag(x) + '</div><div class="ty">' + esc(x.t) + '</div>' +
         '<div class="pr"><input class="pi" type="number" min="0" inputmode="numeric" value="' + x.c + '" aria-label="Цена"' + ' style="width:96px;height:40px;border:1px solid #e3dccd;border-radius:8px;text-align:right;font-size:16px;padding:0 8px">' + (x.c !== x.b ? '<br><small><s>' + f(x.b) + "</s> " + pct(x) + "</small>" : "") +
         '<br><label style="font-size:12px;color:#6b7280;white-space:nowrap">скидка <input class="di" type="text" inputmode="decimal" placeholder="' + (disc || 0) + '" value="' + (x.d != null ? x.d : "") + '" aria-label="Скидка на позицию, %" style="width:46px;height:30px;border:1px solid #e3dccd;border-radius:6px;text-align:right;font-size:14px;padding:0 4px"> %</label></div>' +
         '<div class="qt"><button type="button" data-d="-1" aria-label="Меньше">−</button><input class="qi" type="number" min="0" inputmode="numeric" value="' + x.q + '" aria-label="Количество"><button type="button" data-d="1" aria-label="Больше">+</button></div><div class="sm"></div></article>';
@@ -150,6 +150,10 @@
   if (T && D.ag && D.ag.i) {
     var AG = {}; D.ag.i.forEach(function (a) { AG[a[0] + "|" + a[1]] = a; });
     L.forEach(function (x) { var a = AG[x.p + "|" + x.t]; if (a) { x.q = +a[2] || 0; x.c = Math.round(+a[4]) || 0; x.man = x.c !== x.b; } else x.q = 0; });
+    // v2.4: позиции, которые менеджер добавил сверх заявки, — тоже возвращаем
+    var IN = {}; L.forEach(function (x) { IN[x.p + "|" + x.t] = 1; });
+    D.ag.i.forEach(function (a) { if (IN[a[0] + "|" + a[1]]) return; var b = Math.round(+a[3]) || Math.round(+a[4]) || 0, c = Math.round(+a[4]) || 0;
+      L.push({p: String(a[0]), t: String(a[1]), q0: 0, q: +a[2] || 0, b: b, c: c, man: c !== b}); });
     if (D.ag.cm) $("cm").value = D.ag.cm;
   }
   $("on").textContent = "№" + D.n + " · " + (D.d || "") + " · " + (isOpt() ? "оптовый прайс" : "розничный прайс");
@@ -261,6 +265,29 @@
     var b = e.target.closest("button[data-set]"); if (!b) return;
     L[+b.closest(".row").getAttribute("data-i")].q = Math.max(0, parseInt(b.getAttribute("data-set"), 10) || 0); render();
   });
+  // v2.4 (30.11.2026): «＋ Добавить растение» — из того же прайса (розница или опт — как у заявки), с проверкой остатков.
+  (function () {
+    var box = document.createElement("section"); box.className = "co"; box.id = "addbox"; box.style.marginTop = "12px";
+    box.innerHTML = '<b style="display:block;margin-bottom:8px">＋ Добавить растение в заказ</b>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><input id="adn" list="adl" placeholder="Начните вводить: голубика, Bluecrop…" autocomplete="off" style="flex:1 1 260px;min-height:44px;border:1px solid #e3dccd;border-radius:10px;padding:0 12px;font-size:16px">' +
+      '<input id="adq" type="number" min="1" inputmode="numeric" value="10" aria-label="Количество" style="width:90px;min-height:44px;border:1px solid #e3dccd;border-radius:10px;text-align:right;padding:0 10px;font-size:16px">' +
+      '<button type="button" id="adb" class="btn" style="min-height:44px">Добавить</button></div><datalist id="adl"></datalist><p id="adm" style="margin:6px 0 0;font-size:13px;color:#6b7280"></p>';
+    $("rows").parentNode.insertBefore(box, $("rows").nextSibling);
+    var CAT = {}, msg = function (t, c) { $("adm").textContent = t; $("adm").style.color = c || "#6b7280"; };
+    fetch("catalog.json", {cache: "no-cache"}).then(function (r) { return r.json(); }).then(function (d) {
+      var opts = [];
+      (d.items || []).forEach(function (x) { var pr = isOpt() ? +x.o : +x.c; if (!(pr > 0)) return; var lab = x.p + " · " + x.t + " — " + f(pr) + " ₸"; CAT[lab] = {p: x.p, t: x.t, b: pr}; opts.push('<option value="' + esc(lab) + '">'); });
+      $("adl").innerHTML = opts.join(""); msg("Прайс: " + (isOpt() ? "оптовый" : "розничный") + ", " + opts.length + " позиций. Выберите из списка подсказок.");
+    }).catch(function () { msg("Не загрузился прайс — обновите страницу.", "#a8322a"); });
+    $("adb").onclick = function () {
+      var it = CAT[$("adn").value], q = Math.max(1, parseInt($("adq").value, 10) || 0);
+      if (!it) { msg("Выберите растение из выпадающего списка подсказок (с тарой и ценой).", "#a8322a"); return; }
+      var ex = L.filter(function (x) { return x.p === it.p && x.t === it.t; })[0];
+      if (ex) { ex.q += q; msg("Уже было в заказе — количество увеличено до " + ex.q + " шт.", "#2f6b3c"); }
+      else { var x = {p: it.p, t: it.t, q0: 0, q: q, b: it.b, c: it.b, man: false}; x.c = price(x); L.push(x); msg("Добавлено: " + it.p + " · " + it.t + ", " + q + " шт. Не забудьте «Сохранить согласование».", "#2f6b3c"); }
+      $("adn").value = ""; render();
+    };
+  })();
   render();
   loadStock();
 })();
