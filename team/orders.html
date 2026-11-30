@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Cache-Control" content="no-store"><title>DRAGAN Manager — Заявки и заказы</title><style>
-/* DRAGAN Manager · Заказы v2 (28.11.2026): все заявки и заказы из базы, 7 статусов, новый заказ вручную. v1 — заявки с прайса */
+/* DRAGAN Manager · Заказы v2.1 (30.11.2026): поле «Получено, ₸» и «осталось оплатить» (SQL v5). Заказы v2 (28.11.2026): все заявки и заказы из базы, 7 статусов, новый заказ вручную. v1 — заявки с прайса */
 :root{--navy:#14283F;--cream:#F5F0E7;--gold:#E4CC9E;--line:#dedad2;--muted:#6b7280}*{box-sizing:border-box}
 body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}main{max-width:940px;margin:auto;padding:18px 15px 60px}
 .hero{background:var(--navy);color:#fff;border-radius:22px;padding:22px 24px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:750}
@@ -15,6 +15,7 @@ body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 system-ui,
 .o .m{color:var(--muted);font-size:13.5px;margin:3px 0 8px}.tag{display:inline-block;font-size:11px;font-weight:750;letter-spacing:1px;border-radius:6px;padding:1px 7px;margin-right:6px;background:#f1ead9}
 .tag.opt{background:var(--navy);color:var(--gold)}.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .acts a,.acts select{min-height:40px;display:inline-flex;align-items:center;border-radius:10px;border:1px solid var(--line);padding:0 12px;color:var(--navy);text-decoration:none;font:600 14px system-ui;background:#fff}
+.pay{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-radius:10px;background:#f6f1e6;font:600 14px system-ui}.pay input{width:120px;min-height:38px;border:1px solid var(--line);border-radius:8px;text-align:right;font:700 16px system-ui;padding:0 8px}.pay .due{color:#a8322a}.pay .ok{color:#2f6b3c}
 .acts a.main{background:var(--navy);color:#fff;border-color:var(--navy)}.empty{padding:30px 4px;color:var(--muted)}.err{color:#a8322a}
 </style><script src="../nav.js" defer></script></head><body><main>
 <section class="hero"><div class="eyebrow">DRAGAN MANAGER</div><h1>Заявки и заказы</h1><p>Всё в одном месте: заявки с прайсов и заказы, внесённые вручную. Склад занимает оплаченное (с «Предоплата получена») и согласованные заказы с галочкой «Постоплата» — для постоянных клиентов, которые платят по факту. <a href="index.html">← в кабинет</a></p></section>
@@ -40,13 +41,15 @@ body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 system-ui,
   const client = window.supabase.createClient(URL, KEY, {auth: {persistSession: true, autoRefreshToken: true}});
   const {data: {user}} = await client.auth.getUser();
   if (!user) return stop('Сначала войдите в кабинет: <a href="index.html">открыть кабинет</a>.');
-  let filt = 'act', PP = true;
+  let filt = 'act', PP = true, PA = true;
+  const SUMS = {};
   async function load() {
     list.innerHTML = '<div class="empty">Загрузка…</div>';
-    let q = client.from('price_orders').select('token,order_no,created_at,manager,kind,customer_name,city,phone,n_items,qty_total,total,status,source,agreed_total,agreed_at,status_at' + (PP ? ',postpay' : '')).order('created_at', {ascending: false}).limit(300);
+    let q = client.from('price_orders').select('token,order_no,created_at,manager,kind,customer_name,city,phone,n_items,qty_total,total,status,source,agreed_total,agreed_at,status_at' + (PP ? ',postpay' : '') + (PA ? ',paid_amount' : '')).order('created_at', {ascending: false}).limit(300);
     if (FL[filt]) q = q.in('status', FL[filt]); else if (filt) q = q.eq('status', filt);
     if ($('who').value) q = q.eq('manager', $('who').value);
     let {data, error} = await q;
+    if (error && PA && /paid_amount/.test(error.message || '')) { PA = false; return load(); }
     if (error && PP && /postpay/.test(error.message || '')) { PP = false; return load(); }
     if (error) return stop('Не удалось загрузить заявки: ' + esc(error.message) + '. Если доступ запрещён — войдите в кабинет заново.');
     if (!data.length) { list.innerHTML = '<div class="empty">Здесь пока пусто.</div>'; return; }
@@ -59,6 +62,10 @@ body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 system-ui,
         : o.status === 'agreed' && o.postpay ? '<div class="wn" style="background:#e3eee5">🤝 Постоплата — резерв зафиксирован, клиент платит по факту</div>'
         : o.status === 'agreed' && payAge > 30 * 864e5 ? '<div class="wn red">⏳ Ждёт предоплаты ' + ago(payAge) + ' — решите с Романом: дожать или «Отказ клиента»</div>'
         : o.status === 'agreed' && payAge > 7 * 864e5 ? '<div class="wn yel">⏳ Ждёт предоплаты ' + ago(payAge) + ' — напомните клиенту</div>' : '';
+      const base = +(o.agreed_total != null ? o.agreed_total : o.total) || 0; SUMS[o.token] = base;
+      const got = o.paid_amount == null ? null : +o.paid_amount;
+      const pay = PA && ['agreed', 'prepaid', 'paid', 'shipped'].includes(o.status) ? '<div class="pay">💰 Получено: <input type="number" min="0" step="1" inputmode="numeric" data-pa="' + o.token + '" value="' + (got == null ? '' : Math.round(got)) + '" placeholder="0" aria-label="Получено, тенге"> ₸' +
+        (got == null ? ' <span class="due">· впишите, сколько пришло</span>' : got >= base ? ' <span class="ok">✓ оплачено полностью</span>' : ' <span class="due">· осталось ' + f(base - got) + ' ₸ (' + Math.round(got / base * 100) + '% получено)</span>') + '</div>' : '';
       const sum = o.agreed_total != null ? f(o.agreed_total) + ' ₸ <small style="font-weight:500;color:#2f6b3c">согласовано</small>' : f(o.total) + ' ₸ <small style="font-weight:500;color:var(--muted)">по заявке</small>';
       return '<div class="o ' + o.status + '">' + warn + '<div class="t"><span>№' + esc(o.order_no) + ' · ' + esc(o.customer_name) + (o.city ? ', ' + esc(o.city) : '') + '</span><span>' + sum + '</span></div>' +
         '<div class="m"><span class="tag' + (o.kind === 'opt' ? ' opt' : '') + '">' + (o.kind === 'opt' ? 'ОПТ' : 'РОЗНИЦА') + '</span><span class="tag">' + (o.source === 'manual' ? 'ВРУЧНУЮ' : 'С ПРАЙСА') + '</span><b>' + esc(o.manager) + '</b> · ' + d + ' · позиций ' + o.n_items + ', штук ' + f(o.qty_total) + (o.phone ? ' · ' + esc(o.phone) : '') + '</div>' +
@@ -66,7 +73,7 @@ body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 system-ui,
         '<a href="' + BASE + (o.agreed_at ? 'zakaz.html' : 'zayavka.html') + '#t=' + o.token + '" target="_blank" rel="noopener">Как видит клиент / PDF</a>' +
         (wa(o.phone) ? '<a href="https://wa.me/' + wa(o.phone) + '" target="_blank" rel="noopener">WhatsApp клиента</a>' : '') +
         '<select data-t="' + o.token + '" aria-label="Статус">' + Object.keys(ST).map(k => '<option value="' + k + '"' + (k === o.status ? ' selected' : '') + '>' + ST[k] + '</option>').join('') + '</select>' +
-        (PP && ['new', 'agreed'].includes(o.status) ? '<label style="display:inline-flex;align-items:center;gap:6px;font:600 14px system-ui;min-height:40px;padding:0 6px;cursor:pointer"><input type="checkbox" data-pp="' + o.token + '"' + (o.postpay ? ' checked' : '') + ' style="width:20px;height:20px"> Постоплата (резерв без предоплаты)</label>' : '') + '</div></div>';
+        (PP && ['new', 'agreed'].includes(o.status) ? '<label style="display:inline-flex;align-items:center;gap:6px;font:600 14px system-ui;min-height:40px;padding:0 6px;cursor:pointer"><input type="checkbox" data-pp="' + o.token + '"' + (o.postpay ? ' checked' : '') + ' style="width:20px;height:20px"> Постоплата (резерв без предоплаты)</label>' : '') + '</div>' + pay + '</div>';
     }).join('');
   }
   list.addEventListener('change', async e => {
@@ -79,9 +86,26 @@ body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 system-ui,
       if (error) { alert('Отметка не сохранилась: ' + error.message); c.checked = !c.checked; return; }
       return load();
     }
+    const pa = e.target.closest('input[data-pa]');
+    if (pa) {
+      const v = String(pa.value).trim() === '' ? null : Math.max(0, Math.round(+pa.value || 0));
+      pa.disabled = true;
+      const {error} = await client.from('price_orders').update({paid_amount: v}).eq('token', pa.dataset.pa);
+      pa.disabled = false;
+      if (error) { alert('Сумма не сохранилась: ' + error.message); return; }
+      return load();
+    }
     const s = e.target.closest('select[data-t]'); if (!s) return;
+    const upd = {status: s.value, status_at: new Date().toISOString(), status_by: user.id};
+    const cur = s.closest('.o').querySelector('input[data-pa]'), curV = cur && String(cur.value).trim() !== '' ? +cur.value : null, tot = SUMS[s.dataset.t] || 0;
+    if (PA && s.value === 'prepaid' && curV == null) {
+      const a = prompt('Сколько получено предоплаты, ₸? (сумма заказа ' + f(tot) + ' ₸)', String(Math.round(tot / 2)));
+      if (a === null) { load(); return; }
+      upd.paid_amount = Math.max(0, Math.round(+String(a).replace(/[^\d]/g, '') || 0));
+    }
+    if (PA && s.value === 'paid' && (curV == null || curV < tot) && confirm('Записать «получено» = вся сумма заказа, ' + f(tot) + ' ₸?')) upd.paid_amount = tot;
     s.disabled = true;
-    const {error} = await client.from('price_orders').update({status: s.value, status_at: new Date().toISOString(), status_by: user.id}).eq('token', s.dataset.t);
+    const {error} = await client.from('price_orders').update(upd).eq('token', s.dataset.t);
     s.disabled = false;
     if (error) { alert('Статус не сохранился: ' + error.message); return; }
     load();
