@@ -73,9 +73,22 @@ var KP_CFG = {
     byKey = {}; cat.forEach(function (x) { byKey[ck(x.p, x.t)] = x; byKey[(x.p + " · " + x.t).toLowerCase()] = x; });
     $("dl").innerHTML = cat.map(function (x) { return '<option value="' + esc(x.p + " · " + x.t) + '">' + esc(f(x.c) + " ₸") + "</option>"; }).join("");
   }
+  // 30.11.2026: что кончилось (свободно минус обещано <= 0) — в прайсе не показываем. Список — из базы кабинета, без цифр.
+  // Нет связи с базой за 4 с — показываем прайс целиком, как раньше.
+  function soldout() {
+    return new Promise(function (ok) {
+      var done = false, fin = function (m) { if (!done) { done = true; clearTimeout(tm); ok(m); } }, tm = setTimeout(function () { fin({}); }, 4000);
+      fetch("https://abudsqoclurrtrtqlkvz.supabase.co/rest/v1/rpc/dg_soldout", {method: "POST",
+        headers: {"apikey": "sb_publishable_KD9NLO5_HEtI_g6-Bv6anA_YyFDAbXA", "Content-Type": "application/json"}, body: "{}"})
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (a) { var m = {}; (a || []).forEach(function (x) { m[x[0] + "|" + x[1]] = 1; }); fin(m); })
+        .catch(function () { fin({}); });
+    });
+  }
   function loadCat() {
-    fetch("catalog.json", {cache: "no-cache"}).then(function (r) { return r.json(); }).then(function (d) {
-      setCat(d.items || []);
+    Promise.all([fetch("catalog.json", {cache: "no-cache"}).then(function (r) { return r.json(); }), soldout()]).then(function (a) {
+      var d = a[0], so = a[1];
+      setCat((d.items || []).filter(function (x) { return !so[x.p + "|" + x.t]; }));
       if (!KP_CFG.SHEET_CSV) return;
       fetch(KP_CFG.SHEET_CSV).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
         var out = [];

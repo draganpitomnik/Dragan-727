@@ -45,13 +45,50 @@
   }
   function render() {
     $("rows").innerHTML = L.map(function (x, i) {
-      return '<article class="row' + (x.q > 0 ? " has" : "") + '" data-i="' + i + '" style="' + (x.q > 0 ? "" : "opacity:.55") + '"><div class="n">' + (i + 1) + '</div><div class="nm">' + esc(x.p) + '<span class="tp">' + esc(x.t) + '</span>' +
-        (x.q !== x.q0 ? '<br><small style="color:#a8322a">запрошено: ' + x.q0 + " шт" + (x.q === 0 ? " · нет в наличии" : "") + "</small>" : "") + '</div><div class="ty">' + esc(x.t) + '</div>' +
+      return '<article class="row' + (x.q > 0 ? " has" : "") + '" data-i="' + i + '" style="' + (x.q > 0 ? "" : "opacity:.55") + (short(x) ? ";background:#fbeceb;border-color:#e3a9a4" : "") + '"><div class="n">' + (i + 1) + '</div><div class="nm">' + esc(x.p) + '<span class="tp">' + esc(x.t) + '</span>' +
+        (x.q !== x.q0 ? '<br><small style="color:#a8322a">запрошено: ' + x.q0 + " шт" + (x.q === 0 ? " · нет в наличии" : "") + "</small>" : "") + stockTag(x) + '</div><div class="ty">' + esc(x.t) + '</div>' +
         '<div class="pr"><input class="pi" type="number" min="0" inputmode="numeric" value="' + x.c + '" aria-label="Цена"' + ' style="width:96px;height:40px;border:1px solid #e3dccd;border-radius:8px;text-align:right;font-size:16px;padding:0 8px">' + (x.c !== x.b ? '<br><small><s>' + f(x.b) + "</s> " + pct(x) + "</small>" : "") +
         '<br><label style="font-size:12px;color:#6b7280;white-space:nowrap">скидка <input class="di" type="text" inputmode="decimal" placeholder="' + (disc || 0) + '" value="' + (x.d != null ? x.d : "") + '" aria-label="Скидка на позицию, %" style="width:46px;height:30px;border:1px solid #e3dccd;border-radius:6px;text-align:right;font-size:14px;padding:0 4px"> %</label></div>' +
         '<div class="qt"><button type="button" data-d="-1" aria-label="Меньше">−</button><input class="qi" type="number" min="0" inputmode="numeric" value="' + x.q + '" aria-label="Количество"><button type="button" data-d="1" aria-label="Больше">+</button></div><div class="sm"></div></article>';
     }).join("");
+    stockSum();
     calc();
+  }
+  // v2.3 (30.11.2026): остатки при согласовании — «подтверждение по исключениям».
+  // Свободно = лист «Остатки» (обновляется раз в 5 мин) минус чужие «обещано, ждёт оплаты»; свой уже согласованный заказ не вычитаем.
+  var STK = null, OWN = {};
+  function nk(p, t) { return (p + "|" + t).toLowerCase().replace(/[«»"'\s]/g, "").replace(/ё/g, "е").replace(/c/g, "с").replace(/p/g, "р").replace(/\./g, ","); }
+  function avail(x) { if (!STK) return null; var s = STK.m[nk(x.p, x.t)]; if (!s) return undefined; return s[0] - s[1] + (OWN[nk(x.p, x.t)] || 0); }
+  function short(x) { var a = avail(x); return x.q > 0 && a != null && x.q > a; }
+  function stockTag(x) {
+    var a = avail(x);
+    if (a === null || x.q === 0) return "";
+    if (a === undefined) return '<br><small style="color:#8a6d1f">❔ нет в листе «Остатки» — проверьте название</small>';
+    if (x.q > a) return '<br><small style="color:#a8322a;font-weight:700">⚠ не хватает: свободно ' + Math.max(0, a) + ' шт</small>' +
+      (a > 0 ? ' <button type="button" data-set="' + a + '" style="min-height:30px;border:1px solid #a8322a;background:#fff;color:#a8322a;border-radius:6px;font:600 13px system-ui;padding:0 8px;cursor:pointer">Поставить ' + a + '</button>' : ' <small style="color:#a8322a">— уберите позицию или предложите замену</small>');
+    return '<br><small style="color:#2f6b3c">✓ есть (свободно ' + a + ' шт)</small>';
+  }
+  function stockSum() {
+    var e = $("stk");
+    if (!e) { e = document.createElement("div"); e.id = "stk"; e.style.cssText = "margin:10px 0 0;padding:10px 12px;border-radius:10px;font:600 14px system-ui"; $("rows").parentNode.insertBefore(e, $("rows")); }
+    if (!STK) { e.style.display = "none"; return; }
+    var bad = L.filter(short).length, unk = L.filter(function (x) { return x.q > 0 && avail(x) === undefined; }).length;
+    e.style.display = "";
+    e.style.background = bad ? "#fbeceb" : "#e3eee5"; e.style.color = bad ? "#a8322a" : "#2f6b3c";
+    e.textContent = (bad ? "⚠ Не хватает по " + bad + " поз. — исправьте красные строки, остальное есть." : "✓ Всё есть на складе — можно подтверждать.") +
+      (unk ? " Не нашла в остатках: " + unk + " поз." : "") + " Остатки на " + (STK.u || "—") + ".";
+  }
+  function loadStock() {
+    var tk = session(); if (!tk) return;
+    fetch("https://abudsqoclurrtrtqlkvz.supabase.co/rest/v1/rpc/dg_stock_free", {method: "POST",
+      headers: {"apikey": "sb_publishable_KD9NLO5_HEtI_g6-Bv6anA_YyFDAbXA", "Authorization": "Bearer " + tk, "Content-Type": "application/json"}, body: "{}"})
+      .then(function (r) { if (!r.ok) throw r.status; return r.json(); })
+      .then(function (d) {
+        if (!d || !d.r || !d.r.length) return;
+        var m = {}; d.r.forEach(function (r) { m[nk(r[0], r[1])] = [+r[3] || 0, +r[4] || 0]; });
+        STK = {m: m, u: d.u};
+        render();
+      }).catch(function () {});
   }
   function calc() {
     var r = totals();
@@ -219,5 +256,11 @@
     $("sva").onclick = function () { saveAgreed(); };
     if (D.ag) regMsg("Этот заказ уже согласован (" + (D.ag.d || "") + "). Если что-то поменяли — сохраните заново или подтвердите клиенту ещё раз.", "#2f6b3c");
   }
+  if (D.st && D.st !== "new" && D.ag && D.ag.i) D.ag.i.forEach(function (a) { var k = nk(a[0], a[1]); OWN[k] = (OWN[k] || 0) + (+a[2] || 0); });
+  rows.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-set]"); if (!b) return;
+    L[+b.closest(".row").getAttribute("data-i")].q = Math.max(0, parseInt(b.getAttribute("data-set"), 10) || 0); render();
+  });
   render();
+  loadStock();
 })();

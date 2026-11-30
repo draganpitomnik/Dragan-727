@@ -63,8 +63,22 @@ var LEG = {"С1":{l:1,d:12,h:12},"С1,5":{l:1.5,d:13,h:14},"С2":{l:2,d:15,h:15}
     $("upd").textContent = fmtDate(updated);
     render(); legend();
   }
+  // 30.11.2026: что кончилось (свободно минус обещано <= 0) — в прайсе не показываем. Список — из базы кабинета, без цифр.
+  // Нет связи с базой за 4 с — показываем прайс целиком, как раньше.
+  function soldout() {
+    return new Promise(function (ok) {
+      var done = false, fin = function (m) { if (!done) { done = true; clearTimeout(tm); ok(m); } }, tm = setTimeout(function () { fin({}); }, 4000);
+      fetch("https://abudsqoclurrtrtqlkvz.supabase.co/rest/v1/rpc/dg_soldout", {method: "POST",
+        headers: {"apikey": "sb_publishable_KD9NLO5_HEtI_g6-Bv6anA_YyFDAbXA", "Content-Type": "application/json"}, body: "{}"})
+        .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (a) { var m = {}; (a || []).forEach(function (x) { m[x[0] + "|" + x[1]] = 1; }); fin(m); })
+        .catch(function () { fin({}); });
+    });
+  }
   function load() {
-    fetch("catalog.json", {cache: "no-cache"}).then(function (r) { return r.json(); }).then(function (d) {
+    Promise.all([fetch("catalog.json", {cache: "no-cache"}).then(function (r) { return r.json(); }), soldout()]).then(function (a) {
+      var d = a[0], so = a[1];
+      d.items = (d.items || []).filter(function (x) { return !so[x.p + "|" + x.t]; });
       setData(d);
       if (!CFG.SHEET_CSV) return;
       var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { ctl && ctl.abort(); }, 6000);
