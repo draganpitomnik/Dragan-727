@@ -64,7 +64,7 @@
     var a = avail(x);
     if (a === null || x.q === 0) return "";
     if (a === undefined) return '<br><small style="color:#8a6d1f">❔ нет в листе «Остатки» — проверьте название</small>';
-    if (x.q > a) return '<br><small style="color:#a8322a;font-weight:700">⚠ не хватает: свободно ' + Math.max(0, a) + ' шт</small>' +
+    if (x.q > a) return '<br><small style="color:#a8322a;font-weight:700">⚠ не хватает ' + (x.q - Math.max(0, a)) + ' шт (свободно ' + Math.max(0, a) + ')</small>' +
       (a > 0 ? ' <button type="button" data-set="' + a + '" style="min-height:30px;border:1px solid #a8322a;background:#fff;color:#a8322a;border-radius:6px;font:600 13px system-ui;padding:0 8px;cursor:pointer">Поставить ' + a + '</button>' : ' <small style="color:#a8322a">— уберите позицию или предложите замену</small>');
     return '<br><small style="color:#2f6b3c">✓ есть (свободно ' + a + ' шт)</small>';
   }
