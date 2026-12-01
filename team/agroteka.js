@@ -40,8 +40,8 @@
       title: 'Гортензия метельчатая: какую выбрать и как обрезать',
       about: 'Какая переживёт зиму, какая останется белой, а какая покраснеет; посадка, полив, подкормка, обрезка весной (25 или 60 см), почему не цветёт; 16 сортов на одной шкале.',
       keys: 'гортензия гортензии метельчатая древовидная крупнолистная обрезка обрезать не цветёт цвет покраснеет розовая белая голубая кислотность посадка полив подкормка зимовка укрытие мороз сорта skyfall phantom polar bear vanille fraise ваниль фрез wims red fraise melba framboisine confetti pastelgreen magical mojito ruby hobbit annabelle аннабель',
-      anchor: 'gortenziya-metelchataya',
-      status: 'soon'
+      anchor: 'gortenziya',
+      status: 'live'
     }
   ];
 
