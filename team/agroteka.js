@@ -33,6 +33,15 @@
       keys: 'жимолость опыление опылитель нет ягод не плодоносит сорта посадка уход обрезка оттепель птицы горчит осыпается бакчарский великан дочь великана морена нимфа лакомка югана сильгинка aurora boreal beast blizzard beauty honey bee strawberry sensation blue banana хаскап haskap',
       anchor: 'zhimolost',
       status: 'live'
+    },
+    {
+      section: 'Гортензия',
+      icon: '❀',
+      title: 'Гортензия метельчатая: какую выбрать и как обрезать',
+      about: 'Какая переживёт зиму, какая останется белой, а какая покраснеет; посадка, полив, подкормка, обрезка весной (25 или 60 см), почему не цветёт; 16 сортов на одной шкале.',
+      keys: 'гортензия гортензии метельчатая древовидная крупнолистная обрезка обрезать не цветёт цвет покраснеет розовая белая голубая кислотность посадка полив подкормка зимовка укрытие мороз сорта skyfall phantom polar bear vanille fraise ваниль фрез wims red fraise melba framboisine confetti pastelgreen magical mojito ruby hobbit annabelle аннабель',
+      anchor: 'gortenziya-metelchataya',
+      status: 'soon'
     }
   ];
 
