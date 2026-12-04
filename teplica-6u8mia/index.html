@@ -485,6 +485,24 @@ GAGS.push(
   [['ingrid', 'Чей контейнер без подписи?'], ['gans', 'Не мой. Мои подписаны'], ['petrovich', 'Мой. Я его знаю в лицо']],
 );
 
+// Пока работают: точки, по которым ходят в своей зоне, и рабочие приколы в облачках
+const PATROL = {
+  stella: [[3.0, 5.7], [4.7, 6.4], [2.6, 3.0], [5.0, 3.4], [1.9, 4.8], [4.1, 6.0]],
+  petrovich: [[9.5, 2.6], [12.5, 2.6], [15.5, 2.6], [10.5, 4.5], [14.5, 4.5], [11.0, 6.6], [15.0, 6.6]],
+  gans: [[2.9, 2.0], [4.3, 2.1], [3.6, 3.1], [3.5, 2.1]],
+  kaylee: [[5.6, 2.3], [6.5, 2.9], [4.6, 3.3], [5.8, 4.6], [6.2, 2.0]],
+  pedro: [[1.5, 9.0], [1.9, 11.6], [2.3, 12.6], [1.2, 10.3], [5.5, 7.9], [3.0, 8.0]],
+  ingrid: [[1.3, 1.5], [1.3, 2.8], [1.3, 3.9], [1.9, 4.5], [1.6, 5.6]],
+};
+const WORKFUN = {
+  stella: ['Так, кто тут без дела?', 'Ганс, цифры мне', 'Кайли, статью к обеду', 'Записываю. Запоминаю. Помню всё', '!Где, блядь, отчёт?'],
+  petrovich: ['Ну-ка, лист покажи', 'Тля, вижу тебя', 'Так-так, полить не забыли?', 'Корень — всему голова', '!Опять, сука, мучнистая роса'],
+  gans: ['Минус три процента. Подозрительно', 'Пересчитываю', 'Столбик к столбику', 'Цифры не врут. Врут люди'],
+  kaylee: ['Это в сторис', 'Свет! Мне нужен свет', 'Пишу абзац. Это ресурс', 'Я в моменте, не трогай'],
+  pedro: ['Посылочка едет!', '*дзынь-дзынь*', 'Поворот! Осторожно, саженцы', 'Скорость — моё второе имя'],
+  ingrid: ['Папка 17 из 340', 'Кто так называет файлы?!', 'Штамп. Штамп. Штамп', 'Это сюда. А это — в архив', '«финал_v7_точно» — серьёзно?'],
+};
+
 // «Теплица» — движок демо. Данные: META, ISO, SCEN, REACT_ERR, GAGS.
 const NS = 'http://www.w3.org/2000/svg';
 const P = (x, y, z = 0) => [ISO.OX + (x - y) * ISO.S * ISO.C, ISO.OY + (x + y) * ISO.S * .5 - z * ISO.S];
@@ -737,6 +755,29 @@ function addPile() {
 }
 pileN = 0; for (let i = 0; i < 3; i++) addPile();
 
+// ---------- работа в движении: ходят по своей зоне ----------
+function patrolTick() {
+  const t = now();
+  for (const id in H) {
+    const h = H[id];
+    if (!['work', 'over', 'long'].includes(h.state) || h.route.length || h.walking || LOST) continue;
+    if (h.label === 'несёт результат шефу') continue;
+    if (!h.nextMove || t > h.nextMove) {
+      const pts = PATROL[id]; const [x, y] = rnd(pts);
+      h.nextMove = t + rr(h.state === 'over' ? 1500 : 3500, h.state === 'over' ? 3000 : 7000);
+      h.speed = h.state === 'over' ? 3.4 : id === 'pedro' ? 3.2 : 1.8;
+      goTo(h, x, y, () => { h.speed = 2.4; });
+    }
+    if (!h.nextFun || t > h.nextFun) {
+      h.nextFun = t + rr(7000, 12000);
+      if (h.nextFun && Math.random() < .55) say(id, line(id, 'wfun', WORKFUN[id]), 2800);
+      else if (h.label) say(id, h.label, 3200, 'work');
+    }
+  }
+  setTimeout(patrolTick, 700);
+}
+setTimeout(patrolTick, 2000);
+
 // ---------- кухня ----------
 const KSPOT = [5.7, 5.6];
 const fridge = document.getElementById('fridgelight');
@@ -937,7 +978,7 @@ function applyLive(d) {
         h.busy = true; h.jobs = r.length; setState(h, ns, lab); h.since = st;
         if (wasFree && !firstLive) { say(id, line(id, 'start', SCEN[id].start), 2200); setTimeout(() => say(id, lab, 4200, 'work'), 2400); }
       }
-    } else if (['work', 'over', 'long'].includes(h.state)) { h.busy = false; h.jobs = 0; setState(h, 'idle'); }
+    } else if (['work', 'over', 'long'].includes(h.state)) { h.busy = false; h.jobs = 0; setState(h, 'idle'); if (!newOk) goTo(h, h.m.home[0], h.m.home[1]); }
   }
   firstLive = false;
 }
