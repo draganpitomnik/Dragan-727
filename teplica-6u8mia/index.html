@@ -770,7 +770,7 @@ function patrolTick() {
   const t = now();
   for (const id in H) {
     const h = H[id];
-    if (!['work', 'over', 'long'].includes(h.state) || h.route.length || h.walking || LOST) continue;
+    if (!['work', 'over', 'long'].includes(h.state) || h.route.length || h.walking || LOST || h.delegating) continue;
     if (h.label === 'несёт результат шефу') continue;
     if (!h.nextMove || t > h.nextMove) {
       const pts = PATROL[id]; const [x, y] = rnd(pts);
@@ -787,6 +787,24 @@ function patrolTick() {
   setTimeout(patrolTick, 700);
 }
 setTimeout(patrolTick, 2000);
+
+// ---------- Стелла отдаёт вопрос шефа Петровичу ----------
+function delegate() {
+  const st = H.stella, pe = H.petrovich;
+  if (st.delegating) return;
+  st.delegating = true;
+  say('stella', 'Петрович, шеф спрашивает — ответь!', 2600);
+  const r = routeTo(st, pe.x - .7, pe.y + .2);
+  r.forEach(([a, b], k) => goTo(st, a, b, k === r.length - 1 ? () => {
+    st.dir = 1;
+    say('stella', rnd(['Петрович, ответь шефу. Быстро и по делу', 'Шеф спрашивает. Без лекций, Петрович', 'Петрович, это от шефа. Не тяни']), 3000);
+    setTimeout(() => say('petrovich', rnd(['Щас, начальница', 'Сделаем. Без лекций не обещаю', 'Ну давай, что там у шефа']), 2800), 1800);
+    setTimeout(() => {
+      const back = r.slice(0, -1).reverse().concat([st.m.home]);
+      back.forEach(([x, y], j) => goTo(st, x, y, j === back.length - 1 ? () => { st.delegating = false; } : null));
+    }, 5200);
+  } : null));
+}
 
 // ---------- сон на своих местах ----------
 const SLEEP = {
@@ -811,8 +829,14 @@ const KSPOT = [5.7, 5.6];
 const fridge = document.getElementById('fridgelight');
 function routeTo(h, tx, ty) {
   const [hx, hy] = [h.x, h.y], r = [];
-  if (hx > 8) r.push([8.6, hy], [8.6, 7.8], [tx, 7.8]);
-  else if (hy >= 8.4) r.push([hx, 7.8], [tx, 7.8]);
+  const zone = (x, y) => (y >= 8.4 ? 'yard' : x > 8 ? 'green' : 'office');
+  const a = zone(hx, hy), b = zone(tx, ty);
+  if (a === b) { r.push([tx, ty]); return r; }
+  if (a === 'green') r.push([8.6, hy], [8.6, 7.8]);
+  else if (a === 'office') r.push([hx, 7.8]);
+  else r.push([hx, 7.8]);
+  if (b === 'green') r.push([8.6, 7.8], [8.6, ty]);
+  else r.push([tx, 7.8]);
   r.push([tx, ty]);
   return r;
 }
@@ -865,6 +889,11 @@ function gagTick() {
 }
 function demoTick() {
   if (!LOST) {
+    if (Math.random() < .15 && !H.stella.busy && !H.petrovich.busy && !H.stella.route.length && !H.petrovich.route.length) {
+      startJob('stella', { label: 'Отвечаю шефу', dur: 16000 });
+      setTimeout(() => { delegate(); setTimeout(() => startJob('petrovich', { label: 'Отвечаю шефу (через Стеллу)', dur: 12000 }), 4500); }, 2500);
+      setTimeout(demoTick, rr(5000, 11000)); return;
+    }
     const ids = ['stella', 'petrovich', 'petrovich', 'gans', 'kaylee', 'kaylee', 'pedro', 'ingrid', 'ingrid'];
     const id = rnd(ids), h = H[id];
     if (!h.walking && h.state !== 'err') {
@@ -899,7 +928,7 @@ function render() {
     r.querySelector('em').textContent = LOST ? '' : since(h);
   });
   const h = H[SEL];
-  $('cNow').textContent = LOST ? 'связь пропала' : 'Сейчас: ' + statusText(h) + (h.today ? ` · сегодня дел: ${h.today.runs}, ошибок: ${h.today.errors}` : '');
+  $('cNow').textContent = LOST ? 'связь пропала' : 'Сейчас: ' + statusText(h) + (h.state === 'err' && h.errWf ? ` · где: «${h.errWf}»` : '') + (h.today ? ` · сегодня дел: ${h.today.runs}, ошибок: ${h.today.errors}` : '');
 }
 function select(id) {
   SEL = id; const m = H[id].m;
@@ -992,10 +1021,10 @@ function applyLive(d) {
     if (newOk && !moving && !a.lastErr && !a.running.length) { deliver(id, a.lastOk.label); continue; }
     if (moving) continue;
     if (a.lastErr) {
-      if (h.errId !== a.lastErr.id) { h.errId = a.lastErr.id; h.busy = true; setState(h, 'err', a.lastErr.label); if (!firstLive) { say(id, line(id, 'err', SCEN[id].err), 3600, 'err'); reactToError(id); } }
+      if (h.errId !== a.lastErr.id) { h.errId = a.lastErr.id; h.errWf = a.lastErr.wf; h.busy = true; setState(h, 'err', a.lastErr.label); if (!firstLive) { say(id, line(id, 'err', SCEN[id].err), 3600, 'err'); reactToError(id); } }
       continue;
     }
-    if (h.errId) { h.errId = null; h.busy = false; setState(h, 'idle'); if (!H.petrovich.busy) say('petrovich', 'Так и было', 2600); }
+    if (h.errId) { h.errId = null; h.errWf = null; h.busy = false; setState(h, 'idle'); if (!H.petrovich.busy) say('petrovich', 'Так и было', 2600); }
     const r = a.running;
     if (r.length) {
       const st = Date.parse(r[r.length - 1].startedAt), lab = r[0].label;
@@ -1004,7 +1033,10 @@ function applyLive(d) {
       if (h.state !== ns || h.label !== lab) {
         const wasFree = !['work', 'over', 'long'].includes(h.state);
         h.busy = true; h.jobs = r.length; setState(h, ns, lab); h.since = st;
-        if (wasFree && !firstLive) { say(id, line(id, 'start', SCEN[id].start), 2200); setTimeout(() => say(id, lab, 4200, 'work'), 2400); }
+        if (wasFree && !firstLive) {
+          if (id === 'petrovich' && ['work', 'over', 'long'].includes(H.stella.state)) delegate();
+          else { say(id, line(id, 'start', SCEN[id].start), 2200); setTimeout(() => say(id, lab, 4200, 'work'), 2400); }
+        }
       }
     } else if (['work', 'over', 'long'].includes(h.state)) { h.busy = false; h.jobs = 0; setState(h, 'idle'); if (!newOk) goTo(h, h.m.home[0], h.m.home[1]); }
   }
