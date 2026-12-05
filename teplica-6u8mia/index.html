@@ -322,6 +322,8 @@ body{font:16px/1.4 'Golos Text',system-ui,sans-serif;color:var(--ink);overflow-x
 .card .role{font-size:14px;color:#5d6b7a}
 .card .q{font:700 23px/1.05 'Caveat',cursive;color:var(--rust);margin-top:10px}
 .card .now{font-size:15px;margin-top:10px;color:var(--ink)}
+.card .err{font-size:14px;margin-top:6px;color:var(--rust)}
+.card .ack{margin-top:8px;min-height:36px;font-size:13px}
 .rows{display:flex;flex-direction:column}
 .row{display:grid;grid-template-columns:18px 112px minmax(0,1fr) 54px;align-items:center;gap:6px;padding:8px 0;border-bottom:1.5px dashed #b9a988;cursor:pointer;background:none;border-top:0;border-left:0;border-right:0;text-align:left;font:inherit;color:inherit;min-height:52px}
 .row:focus-visible{outline:2px solid var(--navy)}
@@ -347,7 +349,7 @@ body{font:16px/1.4 'Golos Text',system-ui,sans-serif;color:var(--ink);overflow-x
   <div class="head"><div><h1>Теплица</h1><p>кто у нас чем занят</p></div><img src="data:image/png;base64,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" alt="Dragan"></div>
   <div class="card" id="card">
     <svg viewBox="20 20 170 270"><use id="cardUse" href="#h-stella"/></svg>
-    <div><b id="cName">Стелла</b><div class="role" id="cRole">руководитель</div><div class="q" id="cQuote"></div><div class="now" id="cNow"></div></div>
+    <div><b id="cName">Стелла</b><div class="role" id="cRole">руководитель</div><div class="q" id="cQuote"></div><div class="now" id="cNow"></div><div class="err" id="cErr"></div><button class="btn ack" id="cAck" style="display:none">✓ Видел, убрать</button></div>
   </div>
   <div class="rows" id="rows"></div>
   <div class="ctl"><span class="lbl">Мат:</span>
@@ -912,7 +914,7 @@ function since(h) {
 }
 function statusText(h) {
   const st = SCEN[h.m.id].st;
-  if (h.state === 'idle') return NIGHT ? st.night : st.idle;
+  if (h.state === 'idle') return (NIGHT ? st.night : st.idle) + (h.errNote ? ` · была ошибка в ${hm(h.errNote.at)}` : '');
   const base = st[h.state] || '';
   const lab = h.label && h.state !== 'done' ? ' · ' + h.label.toLowerCase() : '';
   return h.state === 'over' ? base + ' · ' + (h.jobs) + ' дела' : base + lab;
@@ -923,12 +925,15 @@ rows.querySelectorAll('.row').forEach(r => r.addEventListener('click', () => sel
 function render() {
   rows.querySelectorAll('.row').forEach(r => {
     const h = H[r.dataset.id];
-    r.querySelector('i').style.background = COL[h.state];
+    r.querySelector('i').style.background = h.errNote && h.state === 'idle' ? '#e9b4a0' : COL[h.state];
     r.querySelector('span').textContent = LOST ? '—' : statusText(h);
     r.querySelector('em').textContent = LOST ? '' : since(h);
   });
   const h = H[SEL];
-  $('cNow').textContent = LOST ? 'связь пропала' : 'Сейчас: ' + statusText(h) + (h.state === 'err' && h.errWf ? ` · где: «${h.errWf}»` : '') + (h.today ? ` · сегодня дел: ${h.today.runs}, ошибок: ${h.today.errors}` : '');
+  const ew = h.state === 'err' ? { wf: h.errWf, at: h.errAt } : h.errNote;
+  $('cNow').textContent = LOST ? 'связь пропала' : 'Сейчас: ' + statusText(h) + (h.today ? ` · сегодня дел: ${h.today.runs}, ошибок: ${h.today.errors}` : '');
+  $('cErr').textContent = ew && ew.wf ? `Ошибка n8n${ew.at ? ' в ' + hm(ew.at) : ''}: «${ew.wf}». Это сбой запуска воркфлоу, не «плохая статья».` : '';
+  $('cAck').style.display = ew && (h.errNote || h.errId) ? 'inline-block' : 'none';
 }
 function select(id) {
   SEL = id; const m = H[id].m;
@@ -940,6 +945,7 @@ select('stella');
 setInterval(render, 1000);
 
 // ---------- кнопки ----------
+$('cAck').addEventListener('click', () => ackErr(H[SEL]));
 $('mat').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   MAT = +b.dataset.v;
@@ -1000,6 +1006,15 @@ $('bMusic').addEventListener('click', () => {
   } catch (e) { say('kolonka', 'Звук тут не разрешён', 2400); }
 });
 
+let ACKED = new Set();
+try { ACKED = new Set(JSON.parse(localStorage.getItem('teplica_ack') || '[]')); } catch (_) { }
+function ackErr(h) {
+  const id = (h.errNote && h.errNote.id) || h.errId; if (!id) return;
+  ACKED.add(id); try { localStorage.setItem('teplica_ack', JSON.stringify([...ACKED].slice(-200))); } catch (_) { }
+  h.errNote = null; if (h.state === 'err') { h.busy = false; setState(h, 'idle'); } render();
+}
+const hm = s => new Date(s).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Almaty' });
+
 // ---------- ЖИВОЙ режим: статусы из n8n через функцию teplica-status ----------
 const TG = window.Telegram && window.Telegram.WebApp;
 const LIVE = !!(window.TEPLICA_API && TG && TG.initData);
@@ -1020,11 +1035,15 @@ function applyLive(d) {
     h.lastOkId = a.lastOk ? a.lastOk.id : null;
     if (newOk && !moving && !a.lastErr && !a.running.length) { deliver(id, a.lastOk.label); continue; }
     if (moving) continue;
-    if (a.lastErr) {
-      if (h.errId !== a.lastErr.id) { h.errId = a.lastErr.id; h.errWf = a.lastErr.wf; h.busy = true; setState(h, 'err', a.lastErr.label); if (!firstLive) { say(id, line(id, 'err', SCEN[id].err), 3600, 'err'); reactToError(id); } }
+    const ack = ACKED.has(a.lastErr && a.lastErr.id);
+    const fresh = a.lastErr && !ack && Date.now() - Date.parse(a.lastErr.at) < 15 * 60000;
+    h.errNote = a.lastErr && !ack && !fresh ? a.lastErr : null;
+    if (fresh) {
+      if (h.errId !== a.lastErr.id) { h.errId = a.lastErr.id; h.errWf = a.lastErr.wf; h.errAt = a.lastErr.at; h.busy = true; setState(h, 'err', a.lastErr.label); if (!firstLive) { say(id, line(id, 'err', SCEN[id].err), 3600, 'err'); reactToError(id); } }
       continue;
     }
-    if (h.errId) { h.errId = null; h.errWf = null; h.busy = false; setState(h, 'idle'); if (!H.petrovich.busy) say('petrovich', 'Так и было', 2600); }
+    if (h.state === 'err') { h.busy = false; setState(h, 'idle'); }
+    if (h.errId && !a.lastErr) { h.errId = null; h.errWf = null; if (!H.petrovich.busy) say('petrovich', 'Так и было', 2600); }
     const r = a.running;
     if (r.length) {
       const st = Date.parse(r[r.length - 1].startedAt), lab = r[0].label;
