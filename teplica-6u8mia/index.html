@@ -231,7 +231,7 @@ body{font:16px/1.4 'Golos Text',system-ui,sans-serif;color:var(--ink);overflow-x
   <circle cx="127" cy="104" r="6" fill="none" stroke="#d4a53a" stroke-width="2.4"/>
 </g></g><g id="h-pedro"><g stroke="#3a2a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
   <!-- ноги, гольфы, кроссовки -->
-  <g class="legL" style="transform-origin:87px 266px;transform:rotate(var(--lL,0deg))"><path d="M76,268 L97,268 L95,338 L80,338 Z" fill="#c98e62"/><path d="M79,334 L96,334 L95,384 L80,384 Z" fill="#fbfbf8"/><path d="M79,342 L96,342" stroke="#14283F" stroke-width="3"/><path d="M79,380 L96,380 L98,400 Q98,408 90,408 L64,408 Q58,406 62,398 Q70,394 79,388 Z" fill="#14283F"/></g><g class="legR" style="transform-origin:113px 266px;transform:rotate(var(--lR,0deg))"><path d="M103,268 L124,268 L120,338 L105,338 Z" fill="#c98e62"/><path d="M105,334 L121,334 L120,384 L105,384 Z" fill="#fbfbf8"/><path d="M105,342 L121,342" stroke="#14283F" stroke-width="3"/><path d="M104,380 L121,380 L122,388 Q131,394 138,398 Q142,406 136,408 L110,408 Q102,408 102,400 Z" fill="#14283F"/></g>
+  <g class="legL" style="transform-origin:87px 266px;transform:rotate(var(--lL,0deg))"><path d="M76,268 L97,268 L95,338 L80,338 Z" fill="#2c4670"/><path d="M79,334 L96,334 L95,384 L80,384 Z" fill="#2c4670"/><path d="M79,342 L96,342" stroke="#22375a" stroke-width="0"/><path d="M79,380 L96,380 L98,400 Q98,408 90,408 L64,408 Q58,406 62,398 Q70,394 79,388 Z" fill="#14283F"/></g><g class="legR" style="transform-origin:113px 266px;transform:rotate(var(--lR,0deg))"><path d="M103,268 L124,268 L120,338 L105,338 Z" fill="#2c4670"/><path d="M105,334 L121,334 L120,384 L105,384 Z" fill="#2c4670"/><path d="M105,342 L121,342" stroke="#22375a" stroke-width="0"/><path d="M104,380 L121,380 L122,388 Q131,394 138,398 Q142,406 136,408 L110,408 Q102,408 102,400 Z" fill="#14283F"/></g>
   <!-- шорты -->
   <path d="M74,228 L126,228 L128,272 L103,274 L100,248 L97,274 L72,272 Z" fill="#22375a"/>
   <!-- рубашка почтальона -->
@@ -555,6 +555,7 @@ META.forEach(m => {
    <g class="sign" display="none" transform="translate(150,-50)"><line x1="0" y1="0" x2="0" y2="80" stroke="#4a3426" stroke-width="5"/><rect x="-56" y="-28" width="112" height="34" rx="3" fill="#a4552f" stroke="#3a2a22" stroke-width="2.5"/><text x="0" y="-5" text-anchor="middle" font-family="Oswald" font-weight="700" font-size="20" fill="#fffaf0">СЛОМАЛОСЬ</text></g>
    <g class="check" display="none" transform="translate(150,-10)"><circle r="20" fill="#5f6f4e" stroke="#3a2a22" stroke-width="2.5"/><path d="M-9,0 L-2,8 L10,-8" fill="none" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/></g>
    <g class="shot" display="none" transform="translate(124,110) rotate(-35) scale(1.7)"><path d="M-7,-12 L7,-12 L5,6 L-5,6 Z" fill="#e8f4fa" fill-opacity=".85" stroke="#3a2a22" stroke-width="2"/><path d="M-6,-6 L6,-6 L5,5 L-5,5 Z" fill="#f3e6a0" opacity=".7"/></g>
+   <g class="flash" display="none"><circle cx="144" cy="62" r="26" fill="#fffbe0" opacity=".9"/><circle cx="144" cy="62" r="44" fill="#fffbe0" opacity=".35"/></g>
    <g class="redcheeks" display="none"><ellipse cx="86" cy="106" rx="8" ry="5" fill="#e0504a" opacity=".45"/><ellipse cx="114" cy="106" rx="8" ry="5" fill="#e0504a" opacity=".45"/></g>
    <g class="ring" display="none" transform="translate(40,20)"><rect x="-12" y="-20" width="24" height="38" rx="5" fill="#2c2c2c"/><path d="M-22,-24 q-8,12 0,24 M22,-24 q8,12 0,24 M-30,-30 q-12,18 0,36 M30,-30 q12,18 0,36" fill="none" stroke="#c0563f" stroke-width="3.5"/></g>`);
   const h = { m, g, flip, bob, s, x: m.home[0], y: m.home[1], route: [], speed: 2.4, dir: 1,
@@ -836,6 +837,37 @@ function goSleep(id) {
 }
 function wake(h) { if (h.pose) { h.pose = null; } }
 
+// ---------- свободное время: бродят, Кайли снимает ----------
+const WANDER = {
+  kaylee: [[6.3, 3.6], [4.2, 3.4], [2.2, 4.0], [5.7, 5.4], [9.3, 7.8], [12.0, 6.7], [3.5, 9.0], [6.5, 7.8], [1.8, 8.6], [10.5, 5.2]],
+  gans: [[3.4, 0.9], [2.4, 2.2], [5.6, 5.4], [1.8, 4.2], [4.6, 3.4], [6.0, 2.6]],
+  ingrid: [[1.3, 1.6], [1.3, 3.2], [2.2, 4.4]],
+  stella: [[2.2, 4.0], [5.6, 5.4], [3.8, 2.4], [4.6, 6.6]],
+  pedro: [[1.4, 9.0], [2.4, 12.4], [5.5, 7.9], [3.0, 8.1]],
+  petrovich: [[10.0, 4.5], [14.0, 2.6], [15.5, 6.6], [9.4, 6.6]],
+};
+const SNAP = ['Щёлк. Контент', 'Свет идеальный', 'Это в сторис', 'Ещё дубль!', 'Эстетика', 'Петрович, замри!', 'Кадр дня', 'Это вайб'];
+function wander(id) {
+  const h = H[id];
+  if (h.busy || h.route.length || h.state !== 'idle' || NIGHT || h.pose) return false;
+  const [x, y] = rnd(WANDER[id]);
+  const back = h.m.home;
+  h.busy = true;
+  const r = routeTo(h, x, y);
+  r.forEach(([a, b], k) => goTo(h, a, b, k === r.length - 1 ? () => {
+    if (id === 'kaylee') {
+      h.dir = Math.random() < .5 ? 1 : -1;
+      let n = 0; const shoot = () => { show(h, 'flash', true); setTimeout(() => show(h, 'flash', false), 160); if (++n < 3) setTimeout(shoot, 700); };
+      setTimeout(shoot, 400); setTimeout(() => say(id, rnd(SNAP), 2400), 1600);
+    } else if (Math.random() < .5) say(id, line(id, 'idle', SCEN[id].idle), 2600);
+    setTimeout(() => {
+      const rb = routeTo(h, back[0], back[1]);
+      rb.forEach(([a, b], k) => goTo(h, a, b, k === rb.length - 1 ? () => { h.busy = false; } : null));
+    }, rr(3500, 7000));
+  } : null));
+  return true;
+}
+
 // ---------- стопочка Петровича ----------
 let lastShot = 0;
 function drink(offerTo) {
@@ -899,13 +931,14 @@ function idleTick() {
     if (free.length && Math.random() < (NIGHT ? .12 : lunch ? .5 : .2)) {
       const h = NIGHT ? H.petrovich : rnd(free);
       if (!h.busy && !h.walking) kitchenTrip(h.m.id, NIGHT);
+    } else if (!NIGHT && Math.random() < .45 && wander(rnd(['kaylee', 'kaylee', 'kaylee', 'gans', 'gans', 'stella', 'ingrid', 'pedro', 'petrovich']))) {
     } else if (!NIGHT && Math.random() < .12 && drink()) {
     } else if (free.length && (!NIGHT || Math.random() < .25)) {
       const h = rnd(free);
       say(h.m.id, NIGHT ? 'хррр… *сопит*' : line(h.m.id, 'idle', SCEN[h.m.id].idle), 3400);
     }
   }
-  setTimeout(idleTick, rr(4500, 9000));
+  setTimeout(idleTick, rr(3500, 7000));
 }
 function gagTick() {
   if (!LOST && !NIGHT) {
