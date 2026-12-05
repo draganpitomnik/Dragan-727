@@ -244,6 +244,7 @@ body{font:16px/1.4 'Golos Text',system-ui,sans-serif;color:var(--ink);overflow-x
   <path d="M50,230 L96,230" stroke-width="1.6"/>
   <rect x="56" y="212" width="18" height="14" fill="#fffaf0" stroke-width="1.4" transform="rotate(-8 65 219)"/>
   <rect x="72" y="210" width="18" height="14" fill="#f6e3a8" stroke-width="1.4" transform="rotate(6 81 217)"/>
+  <circle cx="73" cy="244" r="9" fill="#2aa3e0" stroke-width="1.4"/><path d="M68,244 L79,239 L76,249 L74,245 Z" fill="#fff" stroke="none"/>
   <g class="armL" style="transform-origin:60px 152px;transform:rotate(var(--aL,0deg))"><!-- левая рука вниз -->
   <path d="M56,150 C46,170 46,186 50,196 L62,194 C60,184 62,170 68,160 Z" fill="#a9c8e2"/>
   <path d="M50,192 C48,206 50,218 54,224 L64,220 C62,212 62,202 62,192 Z" fill="#c98e62"/>
@@ -426,7 +427,7 @@ const SCEN = {
     idle: ['Петя — это не я. Хотя давай сюда', 'Я доставил. Читать — ваша ответственность', 'Шина в норме. Звонок проверим',
       'Из соседнего кабинета. Лично', '!Посылочка, суки! Информационная'],
     start: ['*дзынь-дзынь*', 'Сумку забыл. Секунду'],
-    work: ['Вешаю пост в канал', 'Собираю пакет на неделю', 'Раскладываю 5 конвертов'],
+    work: ['Вешаю пост в канал', 'Вешаю пост в канал', 'Собираю пакет на неделю', 'Раскладываю 5 конвертов'],
     done: ['Посылочка!', 'Доставлено', 'Табличка «Доставлено» перевёрнута'],
     err: ['Цепь слетела', 'Конверт унесло ветром!'],
     over: ['Без тормозов!', 'Два пакета, одна сумка'],
@@ -696,6 +697,7 @@ function startJob(id, opt = {}) {
   } else {
     setState(h, 'over', label); say(id, line(id, 'over', sc_.over), 2600);
   }
+  if (id === 'pedro' && /пост/i.test(label)) setTimeout(publishPost, 2500);
   if (id === 'petrovich' && label.startsWith('Звонит')) {
     show(h, 'ring', true);
     setTimeout(() => { show(h, 'ring', false); say(id, line(id, 'reply', sc_.reply), 3000); }, 2600);
@@ -783,7 +785,7 @@ function patrolTick() {
   const t = now();
   for (const id in H) {
     const h = H[id];
-    if (!['work', 'over', 'long'].includes(h.state) || h.route.length || h.walking || LOST || h.delegating) continue;
+    if (!['work', 'over', 'long'].includes(h.state) || h.route.length || h.walking || LOST || h.delegating || h.publishing) continue;
     if (h.label === 'несёт результат шефу') continue;
     if (!h.nextMove || t > h.nextMove) {
       const pts = PATROL[id]; const [x, y] = rnd(pts);
@@ -836,6 +838,35 @@ function goSleep(id) {
   r.forEach(([a, b], k) => goTo(h, a, b, k === r.length - 1 ? () => { if (NIGHT && h.state === 'idle' && !h.busy) { h.pose = sp; } } : null));
 }
 function wake(h) { if (h.pose) { h.pose = null; } }
+
+// ---------- Педро: пост улетает самолётиком ----------
+function launchPlane(h) {
+  const [X, Y] = P(h.x, h.y);
+  const g = mk('g', {}, bubLayer);
+  g.innerHTML = '<path d="M0,0 L34,-12 L12,4 Z" fill="#fffaf0" stroke="#2b2a26" stroke-width="1.6" stroke-linejoin="round"/><path d="M12,4 L16,12 L20,-3 Z" fill="#dfe8f0" stroke="#2b2a26" stroke-width="1.4" stroke-linejoin="round"/>';
+  const x0 = X + 20, y0 = Y - 410 * h.m.k + 20, t0 = now();
+  const fly = () => {
+    const k = (now() - t0) / 2600;
+    if (k >= 1) { g.remove(); return; }
+    const x = x0 + k * 520, y = y0 - k * 420 - Math.sin(k * 9) * 18;
+    g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(-25 + Math.sin(k * 9) * 12).toFixed(1)}) scale(${(1.4 - k * .6).toFixed(2)})`);
+    g.setAttribute('opacity', (1 - Math.max(0, k - .7) / .3).toFixed(2));
+    requestAnimationFrame(fly);
+  };
+  requestAnimationFrame(fly);
+}
+function publishPost() {
+  const h = H.pedro;
+  if (h.publishing) return;
+  h.publishing = true;
+  const r = routeTo(h, 1.0, 10.4);
+  r.forEach(([a, b], k) => goTo(h, a, b, k === r.length - 1 ? () => {
+    h.dir = -1; say('pedro', 'Снимаю пост с доски…', 1800);
+    setTimeout(() => { h.dir = 1; say('pedro', 'Складываю самолётик', 1600); }, 2000);
+    setTimeout(() => { h.cheer = now() + 1500; launchPlane(h); say('pedro', rnd(['Пост улетел в канал ✈', 'Лети, посылочка!', 'Подписчики, ловите!']), 2600); }, 3800);
+    setTimeout(() => { h.publishing = false; }, 6500);
+  } : null));
+}
 
 // ---------- свободное время: бродят, Кайли снимает ----------
 const WANDER = {
@@ -1117,6 +1148,7 @@ function applyLive(d) {
         const wasFree = !['work', 'over', 'long'].includes(h.state);
         h.busy = true; h.jobs = r.length; setState(h, ns, lab); h.since = st;
         if (wasFree && !firstLive) {
+          if (id === 'pedro' && /пост/i.test(lab)) publishPost();
           if (id === 'petrovich' && ['work', 'over', 'long'].includes(H.stella.state)) delegate();
           else { say(id, line(id, 'start', SCEN[id].start), 2200); setTimeout(() => say(id, lab, 4200, 'work'), 2400); }
         }
