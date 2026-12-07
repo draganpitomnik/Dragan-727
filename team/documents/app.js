@@ -209,7 +209,8 @@
     if (kind === 'invoice') d.terms = v('terms') || TERMS;
     if (kind === 'waybill') {
       set('poa-to', normFio(v('poa-to'))); set('poa-receiver', normFio(v('poa-receiver'))); set('responsible', normFio(v('responsible')));
-      d.poa = { no: v('poa-no'), date: v('poa-date'), to: v('poa-to'), receiver: v('poa-receiver') };
+      var pk = clientPoas.find(function (p) { return p.id === v('poa-pick'); });
+      d.poa = { no: v('poa-no'), date: v('poa-date'), valid: v('poa-valid'), to: v('poa-to'), receiver: v('poa-receiver'), id: pk ? pk.id : null, file: pk ? pk.file_path : null };
       d.responsible = v('responsible'); d.allowed = SELLER.head; d.released = v('released');
       d.transport = v('transport'); d.ttn = v('ttn'); d.invoice_ref = v('inv-ref');
     }
@@ -231,6 +232,9 @@
       if (bad('poa-no', !d.poa.no)) errs.push('номер доверенности клиента');
       if (bad('poa-date', !d.poa.date)) errs.push('дата доверенности');
       if (bad('poa-to', !d.poa.to)) errs.push('кому выдана доверенность');
+      if (bad('poa-valid', !d.poa.valid)) errs.push('срок действия доверенности');
+      else if (bad('poa-valid', d.poa.valid < d.date)) errs.push('доверенность просрочена (действует по ' + F.dShort(d.poa.valid) + ') — товар не отпускаем, нужна новая');
+      if (d.poa.date && d.poa.valid && bad('poa-date', d.poa.date > d.poa.valid)) errs.push('дата доверенности позже срока действия');
       if (bad('poa-receiver', !d.poa.receiver)) errs.push('кто получает товар (ФИО)');
       if (bad('released', !d.released)) errs.push('кто отпустил');
     }
@@ -266,26 +270,79 @@
     if (e.length) { msg('Не заполнено: ' + e.join(', ') + '.', 'err'); return; }
     if (!client) { msg('Нет связи с базой. Обновите страницу.', 'err'); return; }
     var t = kind === 'poa' ? { sum: 0, vat: 0 } : F.totals(d.items, SELLER.vatRate);
-    if (!confirm(KIND_RU[kind] + (d.buyer ? ' для «' + d.buyer.name + '»' : '') + (kind === 'poa' ? '' : ' на ' + F.money(t.sum) + ' ₸') + '.\nНомер присвоится навсегда. Продолжить?')) return;
+    if (!confirm(KIND_RU[kind] + (d.buyer ? ' для «' + d.buyer.name + '»' : '') + (kind === 'poa' ? '' : ' на ' + F.money(t.sum) + ' ₸') + '.' + (kind === 'waybill' && !d.poa.id && !$('poa-file').files[0] ? '\nСкан доверенности не прикреплён.' : '') + '\nНомер присвоится навсегда. Продолжить?')) return;
     $('btn-register').disabled = true;
     var win = waitWin();
-    client.rpc('dg_register_document', {
+    saveClientPoa(d).then(function () { return client.rpc('dg_register_document', {
       p_kind: kind, p_doc_date: d.date, p_order_no: d.order_no || null,
       p_buyer_name: d.buyer ? d.buyer.name : d.supplier, p_buyer_bin: d.buyer ? d.buyer.bin : null,
       p_total: t.sum, p_vat: t.vat, p_payload: d, p_author: me.fio
-    }).then(function (r) {
+    }); }).then(function (r) {
       $('btn-register').disabled = false;
       if (r.error) throw r.error;
       var row = r.data && r.data[0]; d.number = row.number; d.date = row.doc_date;
       var okText = '✓ ' + KIND_RU[kind] + ' № <b>' + esc(row.number) + '</b> от ' + F.dShort(row.doc_date) + ' зарегистрирован' + (kind === 'poa' ? 'а' : kind === 'waybill' ? 'а' : '') + (row.test ? ' (тестовый — боевая нумерация с 01.01.2027)' : '') + '.';
       if (win && !win.closed) { openPrint(render(d), win); msg(okText + ' Окно печати открыто.', 'ok'); }
       else msg(okText + ' Окно печати не открылось — откройте «Все документы» → «Печать».', 'ok');
+      if (kind === 'waybill' && !poasReady) msg(okText + ' Доверенность в базу не сохранена: нужно один раз выполнить team/sql/documents_v2_doverennosti.sql.', 'info');
+      if (kind === 'waybill') { $('poa-file').value = ''; loadClientPoas(); }
     }).catch(function (err) {
       $('btn-register').disabled = false; if (win && !win.closed) win.close();
       var m = String(err.message || err);
       if (/ambiguous/i.test(m)) m = 'Ошибка базы (исправлена в обновлении): нужно один раз выполнить team/sql/documents_v1_1.sql в Supabase (проект dragan-manager). Номер не занят, после этого нажмите ещё раз.';
       else if (/dg_register_document|does not exist|schema cache/i.test(m)) m = 'Реестр документов ещё не включён: нужно один раз выполнить team/sql/documents_v1.sql в Supabase. Пока доступен только «Черновик».';
       msg(m, 'err');
+    });
+  }
+
+  // ---------- доверенности клиентов (сканы — закрытая папка client-poa) ----------
+  var clientPoas = [], poasReady = true;
+  function loadClientPoas() {
+    var bin = v('b-bin').replace(/\D/g, ''), sel = $('poa-pick'); if (!client || !sel) return;
+    clientPoas = []; sel.innerHTML = '<option value="">— новая доверенность —</option>';
+    if (!bin) return;
+    client.from('client_poas').select('id,poa_no,poa_date,poa_to,valid_to,file_path,file_name,original_received').eq('buyer_bin', bin).order('created_at', { ascending: false }).limit(20).then(function (r) {
+      if (r.error) { poasReady = false; return; }
+      poasReady = true; clientPoas = r.data || []; var today = v('doc-date') || todayISO();
+      sel.innerHTML = '<option value="">— новая доверенность —</option>' + clientPoas.map(function (x) {
+        var dead = x.valid_to && x.valid_to < today;
+        return '<option value="' + x.id + '"' + (dead ? ' disabled' : '') + '>№ ' + esc(x.poa_no) + ' от ' + F.dShort(x.poa_date) + ' · ' + esc(x.poa_to) + (x.valid_to ? ' · до ' + F.dShort(x.valid_to) : '') + (x.file_path ? ' · 📎' : '') + (dead ? ' (просрочена)' : '') + '</option>';
+      }).join('');
+      var live = clientPoas.filter(function (x) { return !x.valid_to || x.valid_to >= today; });
+      if (live.length && !v('poa-no')) msg('У этого покупателя есть действующая доверенность — выберите её в поле «Доверенность».', 'info');
+    });
+  }
+  function pickClientPoa() {
+    var x = clientPoas.find(function (p) { return p.id === v('poa-pick'); }), lock = !!x;
+    ['poa-no', 'poa-date', 'poa-valid', 'poa-to'].forEach(function (id) { $(id).readOnly = lock; $(id).classList.toggle('ro', lock); });
+    $('poa-file').disabled = lock; $('poa-file').parentNode.classList.toggle('hidden', lock);
+    if (x) { set('poa-no', x.poa_no); set('poa-date', x.poa_date); set('poa-valid', x.valid_to); set('poa-to', x.poa_to); if (!v('poa-receiver')) set('poa-receiver', x.poa_to); }
+    else { ['poa-no', 'poa-date', 'poa-valid', 'poa-to'].forEach(function (id) { set(id, ''); }); }
+    poaFileState(x);
+  }
+  function poaFileState(x) {
+    var st = $('poa-file-st'), f = $('poa-file').files[0];
+    if (x) st.innerHTML = x.file_path ? '📎 Скан сохранён · <a href="#" data-poa-file="' + esc(x.file_path) + '">открыть</a>' : 'Скана нет';
+    else st.textContent = f ? '📎 ' + f.name + ' (' + Math.round(f.size / 1024) + ' КБ) — сохранится при регистрации' : 'Скан не прикреплён — прикрепите, если есть: оригинал не всегда удаётся забрать.';
+  }
+  function openPoaFile(path) {
+    var w = window.open('', '_blank'); if (w) { w.document.write('<p style="font:16px system-ui;padding:24px">Открываем скан доверенности…</p>'); w.document.close(); }
+    client.storage.from('client-poa').createSignedUrl(path, 600).then(function (r) {
+      if (r.error || !r.data) { if (w) w.close(); msg('Скан не открылся: ' + esc(r.error ? r.error.message : ''), 'err'); return; }
+      if (w) w.location.href = r.data.signedUrl; else window.location.href = r.data.signedUrl;
+    });
+  }
+  // новая доверенность: сначала скан в закрытую папку, потом запись; выбранная — ничего не сохраняем
+  function saveClientPoa(d) {
+    if (kind !== 'waybill' || d.poa.id || !poasReady) return Promise.resolve();
+    var f = $('poa-file').files[0], bin = (d.buyer.bin || '').replace(/\D/g, '') || 'bez-bin', path = null;
+    var up = f ? client.storage.from('client-poa').upload(bin + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ((f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'), f, { contentType: f.type || undefined })
+      .then(function (r) { if (r.error) throw new Error('Скан доверенности не загрузился: ' + r.error.message); path = r.data.path; }) : Promise.resolve();
+    return up.then(function () {
+      return client.from('client_poas').insert({ buyer_bin: bin, buyer_name: d.buyer.name, poa_no: d.poa.no, poa_date: d.poa.date, poa_to: d.poa.to, valid_to: d.poa.valid || null, file_path: path, file_name: f ? f.name : null, author_name: me.fio }).select('id').single();
+    }).then(function (r) {
+      if (r.error) { if (/client_poas|schema cache|does not exist/i.test(r.error.message)) { poasReady = false; return; } throw new Error(r.error.message); }
+      d.poa.id = r.data.id; d.poa.file = path;
     });
   }
 
@@ -305,6 +362,7 @@
       return '<div class="reg"><div><div class="num">' + esc(KIND_RU[x.kind]) + ' № ' + esc(x.number) + '<span class="st ' + x.status + '">' + (x.status === 'annulled' ? 'аннулирован' : x.test ? 'тест' : 'действует') + '</span></div>' +
         '<div class="meta">' + F.dShort(x.doc_date) + ' · ' + esc(x.buyer_name || '') + (x.kind === 'poa' ? '' : ' · ' + F.money(x.total) + ' ₸') + ' · ' + esc(x.author_name || '') + (x.order_no ? ' · заявка №' + esc(x.order_no) : '') + (x.status_note ? ' · ' + esc(x.status_note) : '') + '</div></div>' +
         '<div class="acts"><button class="btn small alt" data-print="' + x.id + '">Печать</button>' +
+        (x.kind === 'waybill' && x.payload && x.payload.poa && x.payload.poa.file ? '<button class="btn small alt" data-poafile="' + esc(x.payload.poa.file) + '">📎 Доверенность</button>' : '') +
         (x.kind === 'invoice' && x.status !== 'annulled' ? '<button class="btn small gold" data-wb="' + x.id + '">Накладная по счёту</button>' : '') +
         (x.status !== 'annulled' ? '<button class="btn small alt" data-annul="' + x.id + '">Аннулировать</button>' : '') + '</div></div>';
     }).join('') : '<p class="sub">Документов за период нет.</p>';
@@ -312,6 +370,7 @@
   function byId(id) { return regRows.find(function (x) { return x.id === id; }); }
   function regClick(e) {
     var b = e.target.closest('button'); if (!b) return;
+    if (b.hasAttribute('data-poafile')) { openPoaFile(b.getAttribute('data-poafile')); return; }
     var id = b.getAttribute('data-print') || b.getAttribute('data-wb') || b.getAttribute('data-annul'), x = byId(id); if (!x) return;
     if (b.hasAttribute('data-print')) { var d = Object.assign({}, x.payload, { number: x.number, date: x.doc_date }); openPrint(render(d)); }
     if (b.hasAttribute('data-wb')) { setKind('waybill'); fillFromInvoice(x); }
@@ -326,7 +385,7 @@
     set('b-name', p.buyer && p.buyer.name); set('b-bin', p.buyer && p.buyer.bin); set('b-address', p.buyer && p.buyer.address);
     set('c-no', p.contract && p.contract.no); set('c-date', p.contract && p.contract.date);
     set('inv-ref', 'Счёт № ' + x.number + ' от ' + F.dShort(x.doc_date)); orderNo = x.order_no || '';
-    $('from-invoice').value = x.id; renderItems();
+    $('from-invoice').value = x.id; renderItems(); $('poa-pick').value = ''; pickClientPoa(); loadClientPoas();
     msg('Подставлено из счёта № ' + esc(x.number) + '. Впишите данные доверенности клиента и проверьте количество — если отгружаете не всё.', 'info');
   }
   function refreshPickers() {
@@ -439,6 +498,11 @@
   $('b-name').addEventListener('blur', function () { set('b-name', normBuyer(v('b-name'))); });
   ['poa-to', 'poa-receiver', 'responsible', 'p-to'].forEach(function (id) { $(id).addEventListener('blur', function () { set(id, normFio(v(id))); }); });
   $('p-supplier').addEventListener('change', function () { set('p-supplier', normBuyer(v('p-supplier'))); });
+  $('poa-pick').addEventListener('change', pickClientPoa);
+  poaFileState(null);
+  $('poa-file').addEventListener('change', function () { var f = this.files[0]; if (f && f.size > 10485760) { this.value = ''; msg('Файл больше 10 МБ — сфотографируйте попроще или сохраните PDF меньше.', 'err'); } poaFileState(null); });
+  $('poa-file-st').addEventListener('click', function (e) { var a = e.target.closest('[data-poa-file]'); if (a) { e.preventDefault(); openPoaFile(a.getAttribute('data-poa-file')); } });
+  $('b-bin').addEventListener('change', function () { if (kind === 'waybill') loadClientPoas(); });
   $('p-id').addEventListener('input', function () { var x = v('p-id').replace(/\D/g, '').slice(0, 9); if (x !== v('p-id')) set('p-id', x); });
   $('b-address').addEventListener('blur', function () { set('b-address', normAddress(v('b-address'))); addrHint(); });
   $('b-bin').addEventListener('input', function () { var d = v('b-bin').replace(/\D/g, '').slice(0, 12); if (d !== v('b-bin')) set('b-bin', d); });

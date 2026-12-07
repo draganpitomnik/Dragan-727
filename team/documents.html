@@ -18,7 +18,7 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
 @media(max-width:640px){.grid,.grid3{grid-template-columns:1fr}main{padding:10px 9px 50px}.card{padding:14px}.reg{grid-template-columns:1fr}.reg .acts{justify-content:flex-start}table.items .hm{display:none}}
 
 .ac{position:relative;display:block}.ac-list{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:2px;background:#fff;border:1px solid #cfc8b8;border-radius:10px;box-shadow:0 10px 28px rgba(20,40,63,.18);max-height:min(360px,52vh);overflow-y:auto;-webkit-overflow-scrolling:touch}.ac-list button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid #f0ece3;background:#fff;color:var(--navy);font:15px/1.3 system-ui;padding:10px 12px;cursor:pointer;min-height:44px;align-items:center}.ac-list button:first-child{border-top:0}.ac-list button.on,.ac-list button:hover{background:#f4efe3}.ac-list .pr{font-size:13px;color:var(--muted);white-space:nowrap}.ac-list .none{padding:10px 12px;font-size:13px;color:var(--muted)}.ac-list mark{background:#f6e7c4;color:inherit;border-radius:3px}
-.tot .words{flex-basis:100%;text-align:right;font-weight:400;font-size:13px;color:var(--muted)}.chk{display:flex;gap:8px;align-items:center;font-weight:650}.chk input{width:auto;min-height:0;margin:0}</style><script src="../nav.js" defer></script></head><body class="auth-loading"><main>
+.tot .words{flex-basis:100%;text-align:right;font-weight:400;font-size:13px;color:var(--muted)}.poa-file{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.filebtn{cursor:pointer;display:inline-flex!important;align-items:center;width:auto!important}.filebtn input,#poa-file{display:none!important}#poa-file-st a{color:var(--navy);font-weight:650}.ro{background:#f4f1ea!important;color:#5b6b7c}.chk{display:flex;gap:8px;align-items:center;font-weight:650}.chk input{width:auto;min-height:0;margin:0}</style><script src="../nav.js" defer></script></head><body class="auth-loading"><main>
 <header class="hero"><div class="eyebrow">DRAGAN · WORKSPACE</div><h1>Счета, накладные, доверенности</h1><p><span id="who">Проверяем доступ…</span> · <a href="index.html">← в кабинет</a></p></header>
 <section id="gate" class="card"><h2>Нужен вход</h2><p>Откройте <a href="index.html">кабинет</a>, войдите рабочей почтой и вернитесь сюда.</p></section>
 
@@ -67,9 +67,12 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
 
  <div class="card" data-for="waybill"><h2>4. Доверенность клиента и подписи</h2>
     <div class="grid" id="poa-fields">
+   <label class="full">Доверенность <small>(постоянный клиент — выберите уже сохранённую, новую — впишите ниже)</small><select id="poa-pick"><option value="">— новая доверенность —</option></select></label>
    <label>№ доверенности<input id="poa-no"></label>
    <label>Дата доверенности<input id="poa-date" type="date"></label>
-   <label class="full">Выданной <small>(кому — как в доверенности, в дательном падеже: «Колжанову М.Б.»)</small><input id="poa-to"></label>
+   <label>Действует по<input id="poa-valid" type="date"></label>
+   <label>Выданной <small>(кому, в дательном падеже: «Колжанову М.Б.»)</small><input id="poa-to"></label>
+   <div class="full poa-file"><label class="btn alt small filebtn">📎 Прикрепить скан или фото доверенности<input id="poa-file" type="file" accept="image/*,application/pdf" hidden></label> <span id="poa-file-st" class="sub"></span></div>
   </div>
   <div class="grid" style="margin-top:10px">
    <label>Запасы получил <small>(Фамилия И.О.)</small><input id="poa-receiver" placeholder="Колжанов М.Б."></label>
@@ -115,7 +118,7 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js"></script>
-<script src="documents/assets.js?v=1.9"></script>
-<script src="documents/forms.js?v=1.9"></script>
-<script src="documents/app.js?v=1.9"></script>
+<script src="documents/assets.js?v=2.0"></script>
+<script src="documents/forms.js?v=2.0"></script>
+<script src="documents/app.js?v=2.0"></script>
 </body></html>
