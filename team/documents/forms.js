@@ -101,6 +101,7 @@
     '.howpay table{width:100%;border-collapse:collapse}.howpay th{font-size:9.5px;font-weight:600;color:#5b6b7c;text-align:left;padding:5px 10px}.howpay td{padding:5px 10px;border-top:1px solid #eee8dc;font-size:10.5px}.howpay .iik{font-weight:600;letter-spacing:.3px;color:#14283F}' +
     '.terms{margin-top:12px;border-left:3px solid #E4CC9E;padding:4px 10px;font-size:9px;color:#3b4a5a;line-height:1.4}' +
     '@media screen and (max-width:600px){.page{padding:4mm 3mm}.parties{grid-template-columns:1fr}.sum{flex-direction:column}.tot{width:100%}.inv-top img{height:14mm}.inv-top h1{font-size:20px}.bar{flex-wrap:wrap}}' +
+    '.items tr{break-inside:avoid}.sum,.howpay,.terms,.sign{break-inside:avoid}.inv-end{break-inside:avoid}' +
     '.sign{display:flex;justify-content:space-between;align-items:center;margin-top:22px;font-size:10.5px}.sign .mp{width:42mm;min-height:30mm;display:flex;align-items:center;justify-content:center;color:#5b6b7c;font-size:10.5px}.sign .line{display:inline-block;width:46mm;border-bottom:1px solid #1d2a38;margin:0 6px}';
   function q2(s) { return String(s || '').replace(/"([^"]+)"/g, '«$1»'); } // в печати — «ёлочки»
   function invoice(d) {
@@ -116,7 +117,7 @@
         '<div class="party"><div class="lbl">Покупатель</div><div class="nm">' + esc(B.name) + '</div><div class="ln">БИН / ИИН ' + esc(B.bin) + '</div>' + (B.address ? '<div class="ln">' + esc(B.address) + '</div>' : '') + '</div>' +
       '</div>' +
       '<div class="contract">Договор: <b>' + (d.contract && d.contract.no ? '№ ' + esc(d.contract.no) + (d.contract.date ? ' от ' + dShort(d.contract.date) : '') : 'Без договора') + '</b></div>' +
-      '<table class="items"><tr><th style="width:6%" class="c">№</th><th>Наименование</th><th style="width:10%" class="r">Кол-во</th><th style="width:6%" class="c">Ед.</th><th style="width:15%" class="r">Цена, ₸</th><th style="width:17%" class="r">Сумма, ₸</th></tr>' + rows + '</table>' +
+      '<table class="items"><thead><tr><th style="width:6%" class="c">№</th><th>Наименование</th><th style="width:10%" class="r">Кол-во</th><th style="width:6%" class="c">Ед.</th><th style="width:15%" class="r">Цена, ₸</th><th style="width:17%" class="r">Сумма, ₸</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<div class="sum"><div class="words">Всего наименований ' + t.n + ', на сумму ' + money(t.sum) + ' теңге<br><b>' + esc(moneyWords(t.sum)) + '</b></div>' +
         '<table class="tot"><tr><td>Итого</td><td class="num">' + money(t.sum) + ' ₸</td></tr>' +
         '<tr><td class="muted">' + (S.vatRate ? 'в том числе НДС ' + S.vatRate + '%' : 'Без НДС') + '</td><td class="num muted">' + (S.vatRate ? money(t.vat) + ' ₸' : '—') + '</td></tr>' +
