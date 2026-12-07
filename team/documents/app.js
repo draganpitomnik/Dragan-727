@@ -45,12 +45,76 @@
   function loadCatalog() {
     fetch('../catalog.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
       cat = (d.items || []).map(function (x) { return { name: (x.p + ' ' + (x.t || '')).trim(), c: +x.c || 0, o: +x.o || 0 }; });
-      $('catalog-list').innerHTML = cat.map(function (x) { return '<option value="' + esc(x.name) + '">'; }).join('');
+      cat.forEach(function (x) { x.key = norm(x.name); });
     }).catch(function () { msg('Не загрузился прайс (catalog.json). Позиции можно вписать вручную.', 'err'); });
   }
   function pickCatalog() {
     var x = cat.find(function (c) { return c.name === v('add-name'); });
     if (x) set('add-c', $('price-type').value === 'opt' ? (x.o || x.c) : x.c);
+  }
+  // Свой выпадающий список вместо браузерной подсказки (на телефоне та показывала одну строку).
+  // Ищет по любой части: «пузыр калин», «голуб р9», «bluecrop». ё = е, регистр не важен.
+  function norm(s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[«»"'“”„]/g, '').replace(/[,.]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  var ac = { rows: [], on: -1 };
+  function acFind(q) {
+    var w = norm(q).split(' ').filter(Boolean); if (!w.length) return [];
+    var hits = cat.filter(function (x) { return w.every(function (t) { return x.key.indexOf(t) >= 0; }); });
+    hits.sort(function (a, b) { return (a.key.indexOf(w[0]) === 0 ? 0 : 1) - (b.key.indexOf(w[0]) === 0 ? 0 : 1) || a.name.localeCompare(b.name, 'ru'); });
+    return hits.slice(0, 40);
+  }
+  function acShow() {
+    var q = v('add-name'), box = $('ac-list');
+    ac.rows = acFind(q); ac.on = ac.rows.length ? 0 : -1;
+    if (!q || (ac.rows.length === 1 && ac.rows[0].name === q)) { acHide(); return; }
+    var opt = $('price-type').value === 'opt';
+    box.innerHTML = ac.rows.length ? ac.rows.map(function (x, i) {
+      var p = opt ? (x.o || x.c) : x.c;
+      return '<button type="button" role="option" data-ac="' + i + '"' + (i === 0 ? ' class="on"' : '') + '><span>' + esc(x.name) + '</span><span class="pr">' + (kind === 'poa' ? '' : F.money(p).replace(/,00$/, '') + ' ₸') + '</span></button>';
+    }).join('') + (ac.rows.length === 40 ? '<div class="none">Показаны первые 40 — уточните название</div>' : '')
+      : '<div class="none">В прайсе не нашлось. Проверьте написание — названия должны совпадать с прайсом.</div>';
+    box.classList.remove('hidden'); $('add-name').setAttribute('aria-expanded', 'true');
+  }
+  function acHide() { $('ac-list').classList.add('hidden'); $('add-name').setAttribute('aria-expanded', 'false'); ac.on = -1; }
+  function acPick(i) { var x = ac.rows[i]; if (!x) return; set('add-name', x.name); acHide(); pickCatalog(); bad('add-name', false); $('add-q').focus(); }
+  function acMove(d) {
+    if (!ac.rows.length) return; ac.on = (ac.on + d + ac.rows.length) % ac.rows.length;
+    var bs = $('ac-list').querySelectorAll('button'); bs.forEach(function (b, i) { b.classList.toggle('on', i === ac.on); });
+    if (bs[ac.on]) bs[ac.on].scrollIntoView({ block: 'nearest' });
+  }
+
+  // ---------- единый вид покупателя ----------
+  // «тоо ландшафт плюс», ТОО "Ландшафт плюс", Товарищество с ограниченной ответственностью «…» → ТОО «Ландшафт плюс»
+  // «ип драган», ИП "Драган Р.А.", Индивидуальный предприниматель Драган → ИП Драган Р.А.
+  var FORMS = [
+    [/^(товарищество\s+с\s+ограниченной\s+ответственностью|тоо)(?=[\s«"“„']|$)/i, 'ТОО'],
+    [/^(акционерное\s+общество|ао)(?=[\s«"“„']|$)/i, 'АО'],
+    [/^(индивидуальный\s+предприниматель|ип)(?=[\s«"“„']|$)/i, 'ИП'],
+    [/^(крестьянское\s*\(?фермерское\)?\s+хозяйство|кх|фх)(?=[\s«"“„']|$)/i, 'КХ'],
+    [/^(производственный\s+кооператив|пк)(?=[\s«"“„']|$)/i, 'ПК'],
+    [/^(частное\s+учреждение|чу)(?=[\s«"“„']|$)/i, 'ЧУ'],
+    [/^(государственное\s+коммунальное\s+предприятие|гкп)(?=[\s«"“„']|$)/i, 'ГКП'],
+    [/^(коммунальное\s+государственное\s+учреждение|кгу)(?=[\s«"“„']|$)/i, 'КГУ']
+  ];
+  function capFirst(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+  function normBuyer(raw) {
+    var s = String(raw || '').replace(/\s+/g, ' ').trim(); if (!s) return '';
+    var form = '';
+    for (var i = 0; i < FORMS.length; i++) { var m = s.match(FORMS[i][0]); if (m) { form = FORMS[i][1]; s = s.slice(m[0].length).trim(); break; } }
+    s = s.replace(/^[«"“„']+|[»"”']+$/g, '').replace(/[«»"“”„]/g, '').trim();
+    if (!form) return capFirst(s);
+    if (form === 'ИП' || form === 'КХ') { // фамилия и инициалы, без кавычек
+      s = s.split(' ').map(function (w) { return /^[а-яёa-z]\.?$/i.test(w) ? w.charAt(0).toUpperCase() + '.' : /^[а-яёa-z-]{2,}$/i.test(w) ? capFirst(w) : w; }).join(' ')
+        .replace(/([А-ЯЁA-Z]\.)\s+(?=[А-ЯЁA-Z]\.)/g, '$1');
+      return form + ' ' + s;
+    }
+    return form + ' «' + capFirst(s) + '»';
+  }
+  function normAddress(raw) {
+    return String(raw || '').replace(/\s+/g, ' ').trim()
+      .replace(/(^|[\s,])город\s+/gi, '$1г. ').replace(/(^|[\s,])г\s+(?=[А-ЯЁ])/g, '$1г. ')
+      .replace(/(^|[\s,])улица\s+/gi, '$1ул. ').replace(/(^|[\s,])ул\s+/gi, '$1ул. ')
+      .replace(/(^|[\s,])проспект\s+/gi, '$1пр. ').replace(/(^|[\s,])микрорайон\s+/gi, '$1мкр. ')
+      .replace(/(^|[\s,])дом\s+(?=\d)/gi, '$1д. ').replace(/([^,\s])\s+(?=(ул|пр|мкр|д)\.\s)/g, '$1, ').replace(/\s+,/g, ',').replace(/,(?=\S)/g, ', ');
   }
   function addItem() {
     var name = v('add-name'), q = Math.round(+v('add-q') || 0), c = Math.round((+v('add-c') || 0) * 100) / 100;
@@ -111,6 +175,7 @@
   function collect() {
     var d = { kind: kind, date: v('doc-date') || todayISO(), seller: SELLER, items: items.map(function (x) { return { name: x.name, unit: x.unit || 'шт', q: x.q, c: x.c }; }), author: me ? me.fio : '', order_no: orderNo };
     if (kind === 'invoice' || kind === 'waybill') {
+      set('b-name', normBuyer(v('b-name'))); set('b-address', normAddress(v('b-address'))); set('b-bin', v('b-bin').replace(/\D/g, ''));
       d.buyer = { name: v('b-name'), bin: v('b-bin'), address: v('b-address') };
       d.contract = v('c-no') ? { no: v('c-no'), date: v('c-date') } : null;
     }
@@ -179,7 +244,8 @@
     }).catch(function (err) {
       $('btn-register').disabled = false;
       var m = String(err.message || err);
-      if (/dg_register_document|does not exist|schema cache/i.test(m)) m = 'Реестр документов ещё не включён: нужно один раз выполнить team/sql/documents_v1.sql в Supabase. Пока доступен только «Черновик».';
+      if (/ambiguous/i.test(m)) m = 'Ошибка базы (исправлена в обновлении): нужно один раз выполнить team/sql/documents_v1_1.sql в Supabase (проект dragan-manager). Номер не занят, после этого нажмите ещё раз.';
+      else if (/dg_register_document|does not exist|schema cache/i.test(m)) m = 'Реестр документов ещё не включён: нужно один раз выполнить team/sql/documents_v1.sql в Supabase. Пока доступен только «Черновик».';
       msg(m, 'err');
     });
   }
@@ -317,8 +383,23 @@
 
   // ---------- события ----------
   ['invoice', 'waybill', 'poa', 'reg'].forEach(function (k) { $('tab-' + k).onclick = function () { setKind(k); }; });
-  $('add-name').addEventListener('input', pickCatalog); $('add-name').addEventListener('change', pickCatalog);
+  $('add-name').addEventListener('input', function () { pickCatalog(); acShow(); });
+  $('add-name').addEventListener('focus', function () { if (v('add-name')) acShow(); });
+  $('add-name').addEventListener('keydown', function (e) {
+    var open = !$('ac-list').classList.contains('hidden');
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (open) acMove(1); else acShow(); }
+    else if (e.key === 'ArrowUp' && open) { e.preventDefault(); acMove(-1); }
+    else if (e.key === 'Enter' && open && ac.on >= 0) { e.preventDefault(); acPick(ac.on); }
+    else if (e.key === 'Escape') acHide();
+  });
+  // mousedown, чтобы выбор срабатывал до потери фокуса полем
+  $('ac-list').addEventListener('mousedown', function (e) { var b = e.target.closest('[data-ac]'); if (b) { e.preventDefault(); acPick(+b.getAttribute('data-ac')); } });
+  $('ac-list').addEventListener('click', function (e) { var b = e.target.closest('[data-ac]'); if (b) acPick(+b.getAttribute('data-ac')); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.ac')) acHide(); });
   $('price-type').addEventListener('change', pickCatalog);
+  $('b-name').addEventListener('blur', function () { set('b-name', normBuyer(v('b-name'))); });
+  $('b-address').addEventListener('blur', function () { set('b-address', normAddress(v('b-address'))); });
+  $('b-bin').addEventListener('input', function () { var d = v('b-bin').replace(/\D/g, '').slice(0, 12); if (d !== v('b-bin')) set('b-bin', d); });
   $('add-btn').onclick = addItem;
   ['add-q', 'add-c'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') addItem(); }); });
   $('items').addEventListener('input', function (e) {

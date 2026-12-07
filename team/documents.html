@@ -1,6 +1,6 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Cache-Control" content="no-store"><title>DRAGAN Manager — Счета и накладные</title><style>
 :root{--navy:#14283F;--cream:#F5F0E7;--gold:#E4CC9E;--line:#dedad2;--muted:#61758a;--red:#b42318}*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
-main{max-width:980px;margin:auto;padding:18px 15px 70px}.hero{background:var(--navy);color:#fff;border-radius:22px;padding:22px 24px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:750}.hero h1{font:600 clamp(26px,5vw,36px)/1.2 Georgia,serif;margin:8px 0 4px}.hero p{color:#d7e0e7;margin:0}.hero a{color:var(--gold)}
+main{max-width:1180px;margin:auto;padding:18px 15px 70px}.hero{background:var(--navy);color:#fff;border-radius:22px;padding:22px 24px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:750}.hero h1{font:600 clamp(26px,5vw,36px)/1.2 Georgia,serif;margin:8px 0 4px}.hero p{color:#d7e0e7;margin:0}.hero a{color:var(--gold)}
 .tabs{display:flex;gap:8px;margin:18px 0 6px}.tabs button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--navy);font:700 15px system-ui;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
 .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}.card h2{font-size:17px;margin:0 0 4px}.card .sub{font-size:13px;color:var(--muted);margin:0 0 12px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}.full{grid-column:1/-1}
@@ -17,6 +17,7 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
 .hidden{display:none!important}body.auth-loading main>*:not(.hero),body.auth-locked main>*:not(.hero):not(#gate){display:none!important}#gate{display:none}body.auth-locked #gate{display:block}
 @media(max-width:640px){.grid,.grid3{grid-template-columns:1fr}main{padding:10px 9px 50px}.card{padding:14px}.reg{grid-template-columns:1fr}.reg .acts{justify-content:flex-start}table.items .hm{display:none}}
 
+.ac{position:relative;display:block}.ac-list{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:2px;background:#fff;border:1px solid #cfc8b8;border-radius:10px;box-shadow:0 10px 28px rgba(20,40,63,.18);max-height:min(360px,52vh);overflow-y:auto;-webkit-overflow-scrolling:touch}.ac-list button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid #f0ece3;background:#fff;color:var(--navy);font:15px/1.3 system-ui;padding:10px 12px;cursor:pointer;min-height:44px;align-items:center}.ac-list button:first-child{border-top:0}.ac-list button.on,.ac-list button:hover{background:#f4efe3}.ac-list .pr{font-size:13px;color:var(--muted);white-space:nowrap}.ac-list .none{padding:10px 12px;font-size:13px;color:var(--muted)}.ac-list mark{background:#f6e7c4;color:inherit;border-radius:3px}
 .tot .words{flex-basis:100%;text-align:right;font-weight:400;font-size:13px;color:var(--muted)}.chk{display:flex;gap:8px;align-items:center;font-weight:650}.chk input{width:auto;min-height:0;margin:0}</style><script src="../nav.js" defer></script></head><body class="auth-loading"><main>
 <header class="hero"><div class="eyebrow">DRAGAN · WORKSPACE</div><h1>Счета, накладные, доверенности</h1><p><span id="who">Проверяем доступ…</span> · <a href="index.html">← в кабинет</a></p></header>
 <section id="gate" class="card"><h2>Нужен вход</h2><p>Откройте <a href="index.html">кабинет</a>, войдите рабочей почтой и вернитесь сюда.</p></section>
@@ -42,18 +43,18 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
  <div class="card" data-for="invoice waybill"><h2>2. Покупатель</h2>
   <div class="grid">
    <label class="full">Договор <small>(только ТОО, зарегистрированные)</small><select id="from-contract"><option value="">— без договора / вписать вручную —</option></select></label>
-   <label class="full">Покупатель — полное название<input id="b-name" placeholder="Товарищество с ограниченной ответственностью &quot;…&quot;"></label>
-   <label>БИН / ИИН<input id="b-bin" inputmode="numeric" maxlength="12" placeholder="12 цифр"></label>
-   <label>Адрес <small>(для счёта)</small><input id="b-address"></label>
+   <label class="full">Покупатель <small>(пишите как удобно — кабинет сам приведёт к виду ТОО «Название» / ИП Фамилия И.О.)</small><input id="b-name" placeholder="ТОО «Ландшафт плюс» или ИП Иванов И.И."></label>
+   <label>БИН / ИИН<input id="b-bin" inputmode="numeric" maxlength="14" placeholder="12 цифр"></label>
+   <label>Юридический адрес <small>(из реквизитов клиента)</small><input id="b-address" placeholder="г. Алматы, ул. Абая, 1"></label>
    <label>№ договора <small>(пусто = «Без договора»)</small><input id="c-no"></label>
    <label>Дата договора<input id="c-date" type="date"></label>
   </div>
  </div>
 
  <div class="card"><h2><span data-for="invoice waybill">3.</span><span data-for="poa">1.</span> Позиции</h2>
-  <div class="add-row"><b>Добавить позицию</b><div class="sub" style="font-size:13px;color:var(--muted);margin:0">Начните вводить — появятся растения из прайса. Названия — строго из прайса, так же они будут у бухгалтера в 1С.</div>
+  <div class="add-row"><b>Добавить позицию</b><div class="sub" style="font-size:13px;color:var(--muted);margin:0">Начните вводить (любую часть названия, сорт или тару) — ниже откроется список растений из прайса, выберите строку. Названия — строго из прайса, так же они будут у бухгалтера в 1С.</div>
    <div class="add-grid">
-    <label class="ar-name">Наименование<input id="add-name" list="catalog-list" autocomplete="off" placeholder="Голубика…"><datalist id="catalog-list"></datalist></label>
+    <label class="ar-name">Наименование<span class="ac"><input id="add-name" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Голубика, пузыреплодник, Р9…" role="combobox" aria-expanded="false" aria-controls="ac-list"><span id="ac-list" class="ac-list hidden" role="listbox"></span></span></label>
     <label data-for="invoice waybill">Цена<select id="price-type"><option value="opt">опт (с НДС)</option><option value="ret">розница</option></select></label>
     <label>Кол-во<input id="add-q" type="number" min="1"></label>
     <label data-for="invoice waybill">Цена, ₸<input id="add-c" type="number" min="0" step="0.01"></label>
