@@ -103,7 +103,10 @@
     s = s.replace(/^[«"“„']+|[»"”']+$/g, '').replace(/[«»"“”„]/g, '').trim();
     if (!form) return capFirst(s);
     if (form === 'ИП' || form === 'КХ') { // фамилия и инициалы, без кавычек
-      s = s.split(' ').map(function (w) { return /^[а-яёa-z]\.?$/i.test(w) ? w.charAt(0).toUpperCase() + '.' : /^[а-яёa-z-]{2,}$/i.test(w) ? capFirst(w) : w; }).join(' ')
+      var ws = s.split(' '); // «драган ра» → инициалы слитно, без точек
+      if (ws.length === 2 && /^[а-яёa-z]{2}$/i.test(ws[1])) ws[1] = ws[1].charAt(0) + '. ' + ws[1].charAt(1) + '.';
+      ws = ws.map(function (w) { var m = w.match(/^([а-яёa-z])\.([а-яёa-z])\.?$/i); return m ? m[1] + '. ' + m[2] + '.' : w; });
+      s = ws.join(' ').split(' ').map(function (w) { return /^[а-яёa-z]\.?$/i.test(w) ? w.charAt(0).toUpperCase() + '.' : /^[а-яёa-z-]{2,}$/i.test(w) ? capFirst(w) : w; }).join(' ')
         .replace(/([А-ЯЁA-Z]\.)\s+(?=[А-ЯЁA-Z]\.)/g, '$1');
       return form + ' ' + s;
     }
