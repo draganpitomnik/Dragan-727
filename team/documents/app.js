@@ -83,8 +83,9 @@
     if (!o || !o.i || !o.i.length) return false;
     items = o.i.map(function (a) { return { name: (String(a[0]) + ' ' + String(a[1] || '')).trim(), unit: 'шт', q: Math.max(0, parseInt(a[2], 10) || 0), c: Math.max(0, +a[3] || 0) }; }).filter(function (x) { return x.q > 0; });
     orderNo = String(o.n || ''); var c = o.c || {};
-    if (c.name && !v('b-name')) set('b-name', c.name);
-    $('order-box').innerHTML = '<b>Заявка №' + esc(o.n) + '</b>' + (o.d ? ' от ' + esc(o.d) : '') + ' — позиции подставлены. Проверьте цены: розница или опт.';
+    if ((c.name || c.fn) && !v('b-name')) set('b-name', c.name || c.fn);
+    autoContract();
+    $('order-box').innerHTML = '<b>Заявка №' + esc(o.n) + '</b>' + (o.d ? ' от ' + esc(o.d) : '') + ' — позиции и цены подставлены из заявки. Проверьте покупателя и БИН.';
     $('order-box').classList.remove('hidden'); renderItems(); return true;
   }
 
@@ -228,10 +229,16 @@
     if (regRows.length || !sqlReady) go(); else loadRegistry(go);
   }
   function loadContracts() {
-    client.from('contracts').select('id,number,contract_date,buyer_name,payload,status,seller').eq('seller', 'too').order('created_at', { ascending: false }).limit(200).then(function (r) {
+    client.from('contracts').select('id,number,contract_date,buyer_name,payload,status,seller,order_no').eq('seller', 'too').order('created_at', { ascending: false }).limit(200).then(function (r) {
       contracts = (r.data || []).filter(function (c) { return c.status === 'registered'; });
       $('from-contract').innerHTML = '<option value="">— без договора / вписать вручную —</option>' + contracts.map(function (c) { return '<option value="' + c.id + '">' + esc(c.number) + ' от ' + F.dShort(c.contract_date) + ' · ' + esc(c.buyer_name) + '</option>'; }).join('');
+      autoContract();
     });
+  }
+  function autoContract() { // договор, оформленный по этой же заявке, — подставить сам
+    if (!orderNo || !contracts.length || v('from-contract')) return;
+    var c = contracts.find(function (x) { return String(x.payload && x.payload.order && x.payload.order.n || '') === orderNo || x.order_no === orderNo; });
+    if (c) { $('from-contract').value = c.id; pickContract(); msg('По этой заявке есть договор ' + esc(c.number) + ' — покупатель и договор подставлены.', 'ok'); }
   }
   function pickContract() {
     var c = contracts.find(function (x) { return x.id === v('from-contract'); });

@@ -198,6 +198,16 @@
     this.href = "https://wa.me/" + p + "?text=" + encodeURIComponent(t);
   };
   // Договор по заявке: передаём текущие (согласованные) позиции в модуль договоров. Данные остаются в ссылке после #.
+  // Счёт по заявке: те же согласованные позиции → модуль «Счета и накладные» (только ТОО). Данные остаются в ссылке после #.
+  if ($("inv")) $("inv").onclick = function () {
+    if (!okOpt()) { alert("Это оптовый прайс. Дополнительная скидка на опт — только с согласия Романа. Согласуйте и отметьте галочку «Согласовано с Романом»."); return; }
+    if (typeof T !== "undefined" && T && !saveAgreed()) return;
+    var it = L.filter(function (x) { return x.q > 0; }).map(function (x) { return [x.p, x.t, x.q, x.c]; });
+    if (!it.length) { alert("Нет позиций для счёта."); return; }
+    var s = JSON.stringify({n: D.n, d: D.d, m: D.m, c: {fn: (D.c && D.c.fn) || ""}, i: it});
+    var b = btoa(unescape(encodeURIComponent(s))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    window.open("team/documents.html#o=" + b, "_blank", "noopener");
+  };
   if ($("ctr")) $("ctr").onclick = function () {
     var it = L.filter(function (x) { return x.q > 0; }).map(function (x) { return [x.p, x.t, x.q, x.c]; });
     if (!it.length) { alert("Нет позиций к сборке."); return; }
