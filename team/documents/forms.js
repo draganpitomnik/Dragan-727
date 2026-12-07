@@ -53,7 +53,7 @@
   // ---------- оформление ----------
   var CSS = '@page{size:A4;margin:12mm 10mm}*{box-sizing:border-box}body{margin:0;font:11px/1.35 Arial,Helvetica,sans-serif;color:#000;background:#fff}' +
     '.page{max-width:190mm;margin:0 auto;padding:6mm 0;position:relative}.bar{position:sticky;top:0;background:#14283F;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;font:14px system-ui;z-index:5}' +
-    '.bar button{border:0;border-radius:8px;padding:9px 14px;background:#E4CC9E;color:#14283F;font:700 14px system-ui;cursor:pointer}.bar span{opacity:.85}' +
+    '.bar .back{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}.bar button{border:0;border-radius:8px;padding:9px 14px;background:#E4CC9E;color:#14283F;font:700 14px system-ui;cursor:pointer}.bar span{opacity:.85}' +
     '@media print{.bar{display:none}.page{padding:0}}' +
     'table{border-collapse:collapse;width:100%}td,th{vertical-align:top}.b td,.b th{border:1px solid #000;padding:3px 4px}.b th{font-weight:400;text-align:center;font-size:10px}' +
     '.r{text-align:right;white-space:nowrap}.c{text-align:center}.small{font-size:9px}.tiny{font-size:8px;color:#000}.u{border-bottom:1px solid #000;min-height:14px}.cap{font-size:8px;text-align:center;padding-top:1px}' +
@@ -61,9 +61,11 @@
     '.mark{position:fixed;top:40%;left:0;right:0;text-align:center;font:700 64px Arial;color:rgba(180,35,24,.13);transform:rotate(-20deg);pointer-events:none;z-index:0}' +
     '.sig td{padding:10px 4px 0 4px}.gap{height:8px}b{font-weight:700}';
 
-  function shell(title, body, mark) {
-    return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + CSS + '</style></head><body>' +
-      '<div class="bar"><button onclick="window.print()">Печать / Сохранить PDF</button><span>' + esc(title) + '</span></div>' +
+  // Окно печати пишется через document.write — пути к шрифтам и логотипу только полные.
+  var BASE = (function () { try { return String(location.href).replace(/[#?].*$/, '').replace(/[^/]*$/, ''); } catch (e) { return ''; } })();
+  function shell(title, body, mark, extraCss) {
+    return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title><style>' + CSS + (extraCss || '') + '</style></head><body>' +
+      '<div class="bar"><button class="back" onclick="if(window.opener){window.close()}else{location.href=\'' + BASE + 'documents.html\'}">← В кабинет</button><button onclick="window.print()">Печать / Сохранить PDF</button><span>' + esc(title) + '</span></div>' +
       (mark ? '<div class="mark">' + esc(mark) + '</div>' : '') + '<div class="page">' + body + '</div></body></html>';
   }
   function markOf(d) { return !d.number ? 'ЧЕРНОВИК' : (/^ТЕСТ/.test(d.number) ? 'ТЕСТ' : ''); }
@@ -78,24 +80,55 @@
       acc.map(function (a) { return '<tr><td>' + esc(a.bank) + '</td><td class="c"><b>' + esc(a.iik) + '</b></td><td class="c">' + esc(a.bik) + '</td></tr>'; }).join('') + '</table>';
   }
 
-  // ---------- СЧЁТ НА ОПЛАТУ ----------
+  // ---------- СЧЁТ НА ОПЛАТУ (07.12.2026: своя фирменная вёрстка — счёт свободной формы) ----------
+  var AS = root.DG_ASSETS || { css: '', logo: BASE + 'documents/logo-navy.png' };
+  var INV_CSS = AS.css +
+    '.inv{font:10.5px/1.45 "Golos Text",Arial,sans-serif;color:#1d2a38;-webkit-print-color-adjust:exact;print-color-adjust:exact;position:relative;z-index:1}' +
+    '.inv .num{font-variant-numeric:tabular-nums}.inv .muted{color:#5b6b7c}' +
+    '.inv-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding-bottom:10px;border-bottom:2px solid #14283F}' +
+    '.inv-top img{height:19mm;display:block}.inv-top .ttl{text-align:right}' +
+    '.inv-top h1{font:700 25px/1.1 Lora,Georgia,serif;color:#14283F;margin:0}.inv-top .no{font-size:13px;margin-top:5px}.inv-top .no b{font-weight:600}' +
+    '.inv-gold{height:3px;background:#E4CC9E;margin:2px 0 12px}' +
+    '.parties{display:grid;grid-template-columns:1fr 1fr;gap:10px}.party{border:1px solid #d9d2c3;border-radius:6px;padding:8px 10px}' +
+    '.party .lbl{font-size:9.5px;font-weight:600;color:#8a6d3b;margin-bottom:3px}.party .nm{font-size:12px;font-weight:600;color:#14283F;line-height:1.3}.party .ln{font-size:10px;color:#3b4a5a;margin-top:2px}' +
+    '.contract{margin:8px 0 12px;font-size:10.5px}.contract b{font-weight:600}' +
+    '.items{width:100%;border-collapse:collapse}.items th{background:#F5F0E7;color:#14283F;font-weight:600;font-size:9.5px;text-align:left;padding:6px 7px;border-top:1px solid #14283F;border-bottom:1px solid #14283F}' +
+    '.items td{padding:6px 7px;border-bottom:1px solid #e6e0d3;vertical-align:top}.items tr:nth-child(even) td{background:#fcfaf6}.items .r{text-align:right;white-space:nowrap}.items .c{text-align:center}.items .nm{font-weight:500}' +
+    '.sum{display:flex;justify-content:space-between;gap:16px;margin-top:10px;align-items:flex-start}.sum .words{flex:1;font-size:10.5px;padding-top:4px}.sum .words b{font-weight:600}' +
+    '.tot{width:72mm;border-collapse:collapse}.tot td{padding:4px 8px}.tot td+td{text-align:right;white-space:nowrap}.tot .pay td{background:#14283F;color:#fff;font-weight:600;font-size:13px;padding:7px 8px}' +
+    '.howpay{margin-top:14px;border:1px solid #d9d2c3;border-radius:6px;overflow:hidden}.howpay .hd{background:#F5F0E7;padding:6px 10px;font-weight:600;color:#14283F;font-size:11px}' +
+    '.howpay .ben{padding:6px 10px;font-size:10px;border-bottom:1px solid #e6e0d3;display:flex;flex-wrap:wrap;gap:2px 16px}.howpay .ben span{white-space:nowrap}.howpay .ben span:first-child{white-space:normal;flex-basis:100%}.howpay .ben b{font-weight:600}' +
+    '.howpay table{width:100%;border-collapse:collapse}.howpay th{font-size:9.5px;font-weight:600;color:#5b6b7c;text-align:left;padding:5px 10px}.howpay td{padding:5px 10px;border-top:1px solid #eee8dc;font-size:10.5px}.howpay .iik{font-weight:600;letter-spacing:.3px;color:#14283F}' +
+    '.terms{margin-top:12px;border-left:3px solid #E4CC9E;padding:4px 10px;font-size:9px;color:#3b4a5a;line-height:1.4}' +
+    '@media screen and (max-width:600px){.page{padding:4mm 3mm}.parties{grid-template-columns:1fr}.sum{flex-direction:column}.tot{width:100%}.inv-top img{height:14mm}.inv-top h1{font-size:20px}.bar{flex-wrap:wrap}}' +
+    '.sign{display:flex;justify-content:space-between;margin-top:22px;font-size:10.5px}.sign .line{display:inline-block;width:46mm;border-bottom:1px solid #1d2a38;margin:0 6px}';
+  function q2(s) { return String(s || '').replace(/"([^"]+)"/g, '«$1»'); } // в печати — «ёлочки»
   function invoice(d) {
-    var S = d.seller, t = totals(d.items, S.vatRate);
+    var S = Object.assign({}, d.seller, { name: q2(d.seller.name), accounts: (d.seller.accounts || []).map(function (a) { return Object.assign({}, a, { bank: q2(a.bank) }); }), bank: q2(d.seller.bank) }), t = totals(d.items, S.vatRate), B = d.buyer || {};
+    var acc = (S.accounts && S.accounts.length) ? S.accounts : [{ bank: S.bank, iik: S.iik, bik: S.bik }];
     var rows = d.items.map(function (x, i) {
-      return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="r">' + qty(x.q) + '</td><td class="c">' + esc(x.unit || 'шт') + '</td><td class="r">' + money(x.c) + '</td><td class="r">' + money(x.q * x.c) + '</td></tr>';
+      return '<tr><td class="c num">' + (i + 1) + '</td><td class="nm">' + esc(x.name) + '</td><td class="r num">' + qty(x.q) + '</td><td class="c">' + esc(x.unit || 'шт') + '</td><td class="r num">' + money(x.c) + '</td><td class="r num">' + money(x.q * x.c) + '</td></tr>';
     }).join('');
-    var b = '<div class="small" style="border:1px solid #000;padding:5px 7px">' + esc(d.terms) + '</div>' +
-      payBlock(S) +
-      '<div class="h2">Счет на оплату № ' + esc(d.number || '____') + ' от ' + dLong(d.date) + '</div>' +
-      '<table><tr><td style="width:18%">Поставщик:</td><td><b>БИН / ИИН ' + esc(S.bin) + ', ' + esc(S.name) + ', ' + esc(S.address) + '</b></td></tr>' +
-      '<tr><td class="gap"></td></tr><tr><td>Покупатель:</td><td><b>БИН / ИИН ' + esc(d.buyer.bin) + ', ' + esc(d.buyer.name) + (d.buyer.address ? ', ' + esc(d.buyer.address) : '') + '</b></td></tr>' +
-      '<tr><td class="gap"></td></tr><tr><td>Договор:</td><td>' + (d.contract && d.contract.no ? '№ ' + esc(d.contract.no) + (d.contract.date ? ' от ' + dShort(d.contract.date) : '') : 'Без договора') + '</td></tr></table>' +
-      '<table class="b" style="margin-top:8px"><tr><th style="width:5%">№</th><th>Наименование</th><th style="width:9%">Кол-во</th><th style="width:6%">Ед.</th><th style="width:13%">Цена</th><th style="width:15%">Сумма</th></tr>' + rows + '</table>' +
-      '<table style="margin-top:4px"><tr><td class="r" style="width:80%"><b>Итого:</b></td><td class="r"><b>' + money(t.sum) + '</b></td></tr>' +
-      '<tr><td class="r"><b>' + (S.vatRate ? 'В том числе НДС:' : 'Без НДС') + '</b></td><td class="r"><b>' + (S.vatRate ? money(t.vat) : '—') + '</b></td></tr></table>' +
-      '<p>Всего наименований ' + t.n + ', на сумму ' + money(t.sum) + ' теңге<br><b>Всего к оплате: ' + esc(moneyWords(t.sum)) + '</b></p>' +
-      '<div style="border-top:2px solid #000;margin-top:14px;padding-top:16px">Исполнитель ______________________ /' + esc(d.author) + '/</div>';
-    return shell('Счёт на оплату № ' + (d.number || 'черновик'), b, markOf(d));
+    var b = '<div class="inv">' +
+      '<div class="inv-top"><img src="' + AS.logo + '" alt="Dragan"><div class="ttl"><h1>Счёт на оплату</h1><div class="no">№ <b>' + esc(d.number || '____') + '</b> от <b>' + dLong(d.date) + '</b></div></div></div><div class="inv-gold"></div>' +
+      '<div class="parties">' +
+        '<div class="party"><div class="lbl">Поставщик</div><div class="nm">' + esc(S.name) + '</div><div class="ln">БИН ' + esc(S.bin) + '</div><div class="ln">' + esc(S.address) + '</div></div>' +
+        '<div class="party"><div class="lbl">Покупатель</div><div class="nm">' + esc(B.name) + '</div><div class="ln">БИН / ИИН ' + esc(B.bin) + '</div>' + (B.address ? '<div class="ln">' + esc(B.address) + '</div>' : '') + '</div>' +
+      '</div>' +
+      '<div class="contract">Договор: <b>' + (d.contract && d.contract.no ? '№ ' + esc(d.contract.no) + (d.contract.date ? ' от ' + dShort(d.contract.date) : '') : 'Без договора') + '</b></div>' +
+      '<table class="items"><tr><th style="width:6%" class="c">№</th><th>Наименование</th><th style="width:10%" class="r">Кол-во</th><th style="width:6%" class="c">Ед.</th><th style="width:15%" class="r">Цена, ₸</th><th style="width:17%" class="r">Сумма, ₸</th></tr>' + rows + '</table>' +
+      '<div class="sum"><div class="words">Всего наименований ' + t.n + ', на сумму ' + money(t.sum) + ' теңге<br><b>' + esc(moneyWords(t.sum)) + '</b></div>' +
+        '<table class="tot"><tr><td>Итого</td><td class="num">' + money(t.sum) + ' ₸</td></tr>' +
+        '<tr><td class="muted">' + (S.vatRate ? 'в том числе НДС ' + S.vatRate + '%' : 'Без НДС') + '</td><td class="num muted">' + (S.vatRate ? money(t.vat) + ' ₸' : '—') + '</td></tr>' +
+        '<tr class="pay"><td>К оплате</td><td class="num">' + money(t.sum) + ' ₸</td></tr></table></div>' +
+      '<div class="howpay"><div class="hd">Образец платёжного поручения' + (acc.length > 1 ? ' — оплатить можно на любой из счетов' : '') + '</div>' +
+        '<div class="ben"><span>Бенефициар: <b>' + esc(S.name) + '</b></span><span>БИН <b>' + esc(S.bin) + '</b></span><span>Кбе <b>' + esc(S.kbe) + '</b></span><span>Код назначения платежа <b>' + esc(S.knp) + '</b></span></div>' +
+        '<table><tr><th style="width:38%">Банк бенефициара</th><th>ИИК</th><th style="width:20%">БИК</th></tr>' +
+        acc.map(function (a) { return '<tr><td>' + esc(a.bank) + '</td><td class="iik">' + esc(a.iik) + '</td><td>' + esc(a.bik) + '</td></tr>'; }).join('') + '</table></div>' +
+      '<div class="terms">' + esc(d.terms) + '</div>' +
+      '<div class="sign"><div>Исполнитель<span class="line"></span>/ ' + esc(d.author) + ' /</div></div>' +
+      '</div>';
+    return shell('Счёт на оплату № ' + (d.number || 'черновик'), b, markOf(d), INV_CSS);
   }
 
   // ---------- НАКЛАДНАЯ З-2 ----------

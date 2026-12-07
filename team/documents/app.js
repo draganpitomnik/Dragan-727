@@ -234,7 +234,7 @@
   }
   function waitWin() {
     var w = window.open('', '_blank');
-    if (w) { w.document.write('<p style="font:16px system-ui;padding:24px;color:#14283F">Регистрируем документ, получаем номер…</p>'); }
+    if (w) { w.document.write('<p style="font:16px system-ui;padding:24px;color:#14283F">Регистрируем документ, получаем номер…</p>'); w.document.close(); }
     return w;
   }
   function render(d) { return F[d.kind](d); }
