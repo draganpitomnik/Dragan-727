@@ -98,8 +98,7 @@
       return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="c">' + esc(x.code || '') + '</td><td class="c">' + esc(x.unit || 'шт') + '</td><td class="r">' + qty(x.q) + '</td><td class="r">' + qty(x.q) + '</td><td class="r">' + money(x.c) + '</td><td class="r">' + money(s) + '</td><td class="r">' + (S.vatRate ? money(vatOf(s, S.vatRate)) : '—') + '</td></tr>';
     }).join('');
     var p = d.poa || {};
-    var poaLine = p.head ? 'Получает руководитель организации-получателя (без доверенности)' :
-      'По доверенности №' + esc(p.no || '________') + ' от ' + (p.date ? dShort(p.date) : '__________') + ' года<br>выданной ' + esc(p.to || '______________________________');
+    var poaLine = 'По доверенности №' + esc(p.no || '________') + ' от ' + (p.date ? dShort(p.date) : '__________') + ' года<br>выданной ' + esc(p.to || '______________________________');
     var b = '<div class="app">Приложение 26<br>к приказу Министра финансов<br>Республики Казахстан<br>от 20 декабря 2012 года № 562<br><b>Форма З-2</b></div>' +
       '<table style="margin-top:6px"><tr><td>Организация (индивидуальный предприниматель) <b>' + esc(S.name) + '</b></td><td class="r" style="width:30%">ИИН/БИН <b>' + esc(S.bin) + '</b></td></tr></table>' +
       '<table style="margin-top:4px"><tr><td></td><td style="width:36%"><table class="b"><tr><th>Номер документа</th><th>Дата составления</th></tr><tr><td class="c"><b>' + esc(d.number || '____') + '</b></td><td class="c"><b>' + dShort(d.date) + '</b></td></tr></table></td></tr></table>' +

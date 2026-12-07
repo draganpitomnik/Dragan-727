@@ -23,6 +23,7 @@
   var TERMS = 'Внимание! Оплата данного счета означает согласие с условиями поставки товара. Уведомление об оплате обязательно, в противном случае не гарантируется наличие товара на складе. Товар отпускается по факту прихода денег на р/с Поставщика, самовывозом или доставкой по согласованию, при наличии доверенности и документов, удостоверяющих личность.';
   var KIND_RU = { invoice: 'Счёт на оплату', waybill: 'Накладная З-2', poa: 'Доверенность Д-1' };
 
+  var people = [];
   var client = null, me = null, kind = 'invoice', items = [], cat = [], regRows = [], contracts = [], orderNo = '', sqlReady = true;
 
   // ---------- мелочи ----------
@@ -109,8 +110,7 @@
     }
     if (kind === 'invoice') d.terms = v('terms') || TERMS;
     if (kind === 'waybill') {
-      var head = $('poa-head').checked;
-      d.poa = head ? { head: true, receiver: v('poa-receiver') } : { no: v('poa-no'), date: v('poa-date'), to: v('poa-to'), receiver: v('poa-receiver') };
+      d.poa = { no: v('poa-no'), date: v('poa-date'), to: v('poa-to'), receiver: v('poa-receiver') };
       d.responsible = v('responsible'); d.allowed = SELLER.head; d.released = v('released');
       d.transport = v('transport'); d.ttn = v('ttn'); d.invoice_ref = v('inv-ref');
     }
@@ -128,11 +128,9 @@
       if (bad('b-bin', !/^\d{12}$/.test(d.buyer.bin))) errs.push('БИН покупателя — 12 цифр');
     }
     if (kind === 'waybill') {
-      if (!d.poa.head) {
-        if (bad('poa-no', !d.poa.no)) errs.push('номер доверенности клиента');
-        if (bad('poa-date', !d.poa.date)) errs.push('дата доверенности');
-        if (bad('poa-to', !d.poa.to)) errs.push('кому выдана доверенность');
-      }
+      if (bad('poa-no', !d.poa.no)) errs.push('номер доверенности клиента');
+      if (bad('poa-date', !d.poa.date)) errs.push('дата доверенности');
+      if (bad('poa-to', !d.poa.to)) errs.push('кому выдана доверенность');
       if (bad('poa-receiver', !d.poa.receiver)) errs.push('кто получает товар (ФИО)');
       if (bad('released', !d.released)) errs.push('кто отпустил');
     }
@@ -224,10 +222,8 @@
     var go = function () {
       var inv = regRows.filter(function (x) { return x.kind === 'invoice' && x.status !== 'annulled'; }).slice(0, 60);
       $('from-invoice').innerHTML = '<option value="">— выбрать счёт —</option>' + inv.map(function (x) { return '<option value="' + x.id + '">№ ' + esc(x.number) + ' от ' + F.dShort(x.doc_date) + ' · ' + esc(x.buyer_name || '') + ' · ' + F.money(x.total) + ' ₸</option>'; }).join('');
-      if (kind === 'poa' && !v('p-to')) { // последняя доверенность — подставить водителя
-        var last = regRows.find(function (x) { return x.kind === 'poa'; });
-        if (last && last.payload) { var p = last.payload; set('p-to', p.to); set('p-id', p.idNo); set('p-id-date', p.idDate); set('p-id-by', p.idBy); }
-      }
+      var sup = {}; regRows.forEach(function (x) { if (x.kind === 'poa' && x.buyer_name) sup[x.buyer_name] = 1; });
+      $('supplier-list').innerHTML = Object.keys(sup).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
     };
     if (regRows.length || !sqlReady) go(); else loadRegistry(go);
   }
@@ -245,6 +241,29 @@
     set('c-no', c.number); set('c-date', c.contract_date);
   }
 
+  // ---------- люди для наших доверенностей ----------
+  function loadPeople() {
+    client.from('doc_people').select('id,label,to_text,id_no,id_date,id_by,active').eq('active', true).order('label').then(function (r) {
+      people = r.data || [];
+      $('p-person').innerHTML = '<option value="">— выбрать —</option>' + people.map(function (x) { return '<option value="' + x.id + '">' + esc(x.label) + '</option>'; }).join('') + '<option value="new">＋ другой человек (вписать вручную)</option>';
+    });
+  }
+  function pickPerson() {
+    var x = people.find(function (p) { return p.id === v('p-person'); });
+    if (x) { set('p-to', x.to_text); set('p-id', x.id_no); set('p-id-date', x.id_date); set('p-id-by', x.id_by); }
+    else if (v('p-person') === 'new') { set('p-to', ''); set('p-id', ''); set('p-id-date', ''); set('p-id-by', 'МВД Республики Казахстан'); $('p-to').focus(); }
+  }
+  function savePerson() {
+    var to = v('p-to'), id = v('p-id'), dt = v('p-id-date'), by = v('p-id-by');
+    if (!to || !id || !dt || !by) { msg('Заполните «Выдана», номер, дату и кем выдано удостоверение.', 'err'); return; }
+    var label = prompt('Как назвать в списке? Например: «Бакиев — водитель»', to.replace(/^(водителю|директору)\s+/i, '')); if (!label) return;
+    var cur = people.find(function (p) { return p.id === v('p-person'); });
+    var row = { label: label, to_text: to, id_no: id, id_date: dt, id_by: by };
+    (cur ? client.from('doc_people').update(row).eq('id', cur.id) : client.from('doc_people').insert(row)).then(function (r) {
+      if (r.error) { msg(r.error.message, 'err'); return; } msg('✓ Сохранено в список: ' + esc(label), 'ok'); loadPeople();
+    });
+  }
+
   // ---------- выгрузка для бухгалтера ----------
   function exportCsv() {
     var from = v('reg-from'), to = v('reg-to');
@@ -258,7 +277,7 @@
       (p.items || []).forEach(function (i) {
         var s = Math.round(i.q * i.c * 100) / 100;
         out.push([x.number, F.dShort(x.doc_date), p.buyer && p.buyer.name, p.buyer && p.buyer.bin, p.contract ? p.contract.no : 'Без договора', i.name, i.unit || 'шт', i.q, num(i.c), num(s), num(F.vatOf(s, 16)),
-          poa.head ? 'руководитель' : ('№' + (poa.no || '') + ' от ' + F.dShort(poa.date)), p.released, p.invoice_ref || ''].map(q).join(';'));
+          '№' + (poa.no || '') + ' от ' + F.dShort(poa.date), p.released, p.invoice_ref || ''].map(q).join(';'));
       });
     });
     var blob = new Blob(['﻿' + out.join('\r\n')], { type: 'text/csv;charset=utf-8' });
@@ -278,7 +297,8 @@
         var s = STAFF[(user.email || '').toLowerCase()];
         me = { id: user.id, role: a.role, name: s ? s.name : (a.role === 'admin' ? 'Роман' : user.email), fio: s ? s.fio : (a.role === 'admin' ? 'Драган Р.А.' : user.email) };
         $('who').textContent = me.name + ' · подпись в документах: ' + me.fio; document.body.className = 'auth-ok';
-        set('released', me.fio); loadContracts(); loadRegistry();
+        set('released', me.fio); loadContracts(); loadRegistry(); loadPeople();
+        if (me.role === 'admin') document.querySelectorAll('.admin-only').forEach(function (e) { e.classList.remove('hidden'); });
       });
     }).catch(function () { locked('Ошибка проверки доступа'); });
   }
@@ -298,7 +318,7 @@
   $('order-load').onclick = function () { if (!loadOrder(decodeOrder(v('order-link')))) msg('Ссылка не похожа на заявку (нет части #o=…).', 'err'); };
   $('from-contract').onchange = pickContract;
   $('from-invoice').onchange = function () { var x = byId(v('from-invoice')); if (x) fillFromInvoice(x); };
-  $('poa-head').onchange = function () { $('poa-fields').classList.toggle('hidden', $('poa-head').checked); };
+  $('p-person').onchange = pickPerson; $('p-save').onclick = savePerson;
   $('btn-draft').onclick = draft; $('btn-register').onclick = register;
   $('reg-list').addEventListener('click', regClick);
   ['reg-kind', 'reg-from', 'reg-to'].forEach(function (id) { $(id).addEventListener('change', drawRegistry); });

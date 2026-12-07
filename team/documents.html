@@ -21,13 +21,13 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
 <header class="hero"><div class="eyebrow">DRAGAN · WORKSPACE</div><h1>Счета, накладные, доверенности</h1><p><span id="who">Проверяем доступ…</span> · <a href="index.html">← в кабинет</a></p></header>
 <section id="gate" class="card"><h2>Нужен вход</h2><p>Откройте <a href="index.html">кабинет</a>, войдите рабочей почтой и вернитесь сюда.</p></section>
 
-<div class="tabs" role="tablist"><button type="button" id="tab-invoice">Счёт</button><button type="button" id="tab-waybill">Накладная</button><button type="button" id="tab-poa">Доверенность</button><button type="button" id="tab-reg">Реестр</button></div>
+<div class="tabs" role="tablist"><button type="button" id="tab-invoice">Счёт</button><button type="button" id="tab-waybill">Накладная</button><button type="button" id="tab-poa">Доверенность</button><button type="button" id="tab-reg">Все документы</button></div>
 
 <section id="view-form">
  <div class="card guide"><h2 id="form-title">Счёт на оплату</h2>
   <ol class="steps" data-for="invoice"><li><b>Позиции</b> — из заявки клиента (вставьте ссылку) или из прайса ниже.</li><li><b>Покупатель</b> — выберите договор, реквизиты подставятся. Нет договора — впишите название и БИН, в счёте будет «Без договора».</li><li><b>«Черновик»</b> — посмотреть без номера. <b>«Зарегистрировать»</b> — номер навсегда и печать / PDF.</li></ol>
-  <ol class="steps hidden" data-for="waybill"><li><b>Выберите оплаченный счёт</b> — покупатель и позиции подставятся. Отгружаете не всё — поправьте количество.</li><li><b>Доверенность клиента</b> — номер, дата, кому выдана. Забирает сам директор — поставьте галочку.</li><li><b>Зарегистрировать</b> → печать в 2 экземплярах, подписи, печать ТОО.</li></ol>
-  <ol class="steps hidden" data-for="poa"><li>Наша доверенность — <b>на нашего водителя</b>, когда он забирает груз у поставщика или с терминала.</li><li>Данные водителя подставляются из прошлой доверенности.</li><li>Перечислите, что получить, и укажите документ поставщика (счёт, инвойс).</li></ol>
+  <ol class="steps hidden" data-for="waybill"><li><b>Выберите оплаченный счёт</b> — покупатель и позиции подставятся. Отгружаете не всё — поправьте количество.</li><li><b>Доверенность клиента</b> — номер, дата, кому выдана. Без доверенности товар не отпускаем.</li><li><b>Зарегистрировать</b> → печать в 2 экземплярах, подписи, печать ТОО.</li></ol>
+  <ol class="steps hidden" data-for="poa"><li>Наша доверенность — <b>на нашего водителя</b>, когда он забирает груз у поставщика или с терминала.</li><li><b>Выберите, кто забирает</b> — водитель или директор, данные подставятся.</li><li><b>От какой компании и по какому документу</b>, и что получить — всё.</li></ol>
  </div>
 
  <div class="card" data-for="invoice waybill"><h2>1. Откуда взять</h2>
@@ -65,8 +65,7 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
  </div>
 
  <div class="card" data-for="waybill"><h2>4. Доверенность клиента и подписи</h2>
-  <label class="chk"><input type="checkbox" id="poa-head"> Забирает сам руководитель покупателя — доверенность не нужна</label>
-  <div class="grid" id="poa-fields" style="margin-top:10px">
+    <div class="grid" id="poa-fields">
    <label>№ доверенности<input id="poa-no"></label>
    <label>Дата доверенности<input id="poa-date" type="date"></label>
    <label class="full">Выданной <small>(кому — как в доверенности, в дательном падеже: «Колжанову М.Б.»)</small><input id="poa-to"></label>
@@ -83,11 +82,13 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
 
  <div class="card" data-for="poa"><h2>2. Кому и на что</h2>
   <div class="grid">
+   <label class="full">Кто забирает<select id="p-person"><option value="">— выбрать —</option></select></label>
    <label class="full">Выдана <small>(должность и ФИО в дательном падеже)</small><input id="p-to" placeholder="водителю Иванову Ивану Ивановичу"></label>
    <label>Удостоверение личности №<input id="p-id"></label>
    <label>Дата выдачи удостоверения<input id="p-id-date" type="date"></label>
    <label class="full">Кем выдано<input id="p-id-by"></label>
-   <label class="full">На получение от <small>(поставщик)</small><input id="p-supplier" placeholder="Товарищество с ограниченной ответственностью «…»"></label>
+   <div class="full admin-only hidden"><button class="btn alt small" type="button" id="p-save">Сохранить этого человека в список</button> <small style="color:var(--muted)">видно только вам; паспортные данные хранятся в закрытой базе</small></div>
+   <label class="full">На получение от <small>(поставщик)</small><input id="p-supplier" list="supplier-list" placeholder="Товарищество с ограниченной ответственностью «…»"><datalist id="supplier-list"></datalist></label>
    <label class="full">Активов по <small>(документ: счёт, инвойс — номер и дата)</small><input id="p-basis"></label>
    <label>Действительна по<input id="p-valid" type="date"></label>
   </div>
@@ -100,12 +101,12 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
   </div>
   <div class="actions"><button class="btn alt" type="button" id="btn-draft">Черновик (без номера)</button><button class="btn" type="button" id="btn-register">Зарегистрировать № и распечатать</button></div>
   <div class="msg" id="msg"></div>
-  <p class="lock">До 01.01.2027 документы получают тестовые номера «ТЕСТ-N». С 1 января — боевая нумерация с № 1, отдельно для счетов, накладных и доверенностей. Ошибка в документе — «Аннулировать» в реестре и выписать заново.</p>
+  <p class="lock">До 01.01.2027 документы получают тестовые номера «ТЕСТ-N». С 1 января — боевая нумерация с № 1, отдельно для счетов, накладных и доверенностей. Ошибка в документе — «Аннулировать» во вкладке «Все документы» и выписать заново.</p>
  </div>
 </section>
 
 <section id="view-reg" class="hidden">
- <div class="card"><h2>Реестр</h2><p class="sub">Все документы ТОО. Бухгалтеру — кнопка «Реестр накладных для 1С».</p>
+ <div class="card"><h2>Все документы</h2><p class="sub">Все выписанные счета, накладные и доверенности ТОО: найти, перепечатать, аннулировать. Бухгалтеру — кнопка ниже.</p>
   <div class="grid3"><label>Вид<select id="reg-kind"><option value="">все</option><option value="invoice">счета</option><option value="waybill">накладные</option><option value="poa">доверенности</option></select></label><label>С<input id="reg-from" type="date"></label><label>По<input id="reg-to" type="date"></label></div>
   <div class="actions"><button class="btn gold small" type="button" id="btn-csv">Реестр накладных для 1С (Excel)</button></div>
   <div id="reg-list" style="margin-top:10px"></div>

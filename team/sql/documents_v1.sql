@@ -122,4 +122,25 @@ end $$;
 revoke all on function public.dg_annul_document(uuid, text) from public, anon;
 grant execute on function public.dg_annul_document(uuid, text) to authenticated;
 
+-- 8. Люди, на которых выписываем НАШИ доверенности (водители, директор). Паспортные данные — только здесь.
+create table if not exists public.doc_people (
+  id         uuid primary key default gen_random_uuid(),
+  label      text not null,            -- как видно в списке: «Бакиев (водитель)»
+  to_text    text not null,            -- «Выдана …» в дательном падеже: «водителю Бакиеву Жамбылу Адилбаевичу»
+  id_no      text not null,
+  id_date    date not null,
+  id_by      text not null,
+  active     boolean not null default true,
+  created_at timestamptz not null default now()
+);
+alter table public.doc_people enable row level security;
+revoke all on public.doc_people from anon, authenticated;
+grant select, insert, update on public.doc_people to authenticated;
+drop policy if exists doc_people_read on public.doc_people;
+create policy doc_people_read on public.doc_people for select to authenticated using (public.dg_staff_role() is not null);
+drop policy if exists doc_people_ins on public.doc_people;
+create policy doc_people_ins on public.doc_people for insert to authenticated with check (public.dg_staff_role() = 'admin');
+drop policy if exists doc_people_upd on public.doc_people;
+create policy doc_people_upd on public.doc_people for update to authenticated using (public.dg_staff_role() = 'admin') with check (public.dg_staff_role() = 'admin');
+
 select 'Документы v1 — OK' as result;
