@@ -45,7 +45,7 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
    <label class="full">Договор <small>(только ТОО, зарегистрированные)</small><select id="from-contract"><option value="">— без договора / вписать вручную —</option></select></label>
    <label class="full">Покупатель <small>(пишите как удобно — кабинет сам приведёт к виду ТОО «Название» / ИП Фамилия И.О.)</small><input id="b-name" placeholder="ТОО «Ландшафт плюс» или ИП Иванов И.И."></label>
    <label>БИН / ИИН<input id="b-bin" inputmode="numeric" maxlength="14" placeholder="12 цифр"></label>
-   <label>Юридический адрес <small>(из реквизитов клиента)</small><input id="b-address" placeholder="г. Алматы, ул. Абая, 1"></label>
+   <label>Юридический адрес <small>(из реквизитов клиента)</small><input id="b-address" placeholder="г. Алматы, ул. Абая, 1"><small id="addr-hint" style="display:block;color:#b42318;font-weight:600;margin-top:3px"></small></label>
    <label>№ договора <small>(пусто = «Без договора»)</small><input id="c-no"></label>
    <label>Дата договора<input id="c-date" type="date"></label>
   </div>
@@ -115,6 +115,6 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js"></script>
-<script src="documents/forms.js"></script>
-<script src="documents/app.js"></script>
+<script src="documents/forms.js?v=1.3"></script>
+<script src="documents/app.js?v=1.3"></script>
 </body></html>

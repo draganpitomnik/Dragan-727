@@ -114,10 +114,20 @@
   }
   function normAddress(raw) {
     return String(raw || '').replace(/\s+/g, ' ').trim()
+      .replace(/(^|[\s,(])([а-яё])([а-яё-]{2,})/g, function (m, a, f, r) { return /^(мкр|пгт|пер|улица|город|проспект|микрорайон|дом|село)$/.test(f + r) ? m : a + f.toUpperCase() + r; })
       .replace(/(^|[\s,])город\s+/gi, '$1г. ').replace(/(^|[\s,])г\s+(?=[А-ЯЁ])/g, '$1г. ')
       .replace(/(^|[\s,])улица\s+/gi, '$1ул. ').replace(/(^|[\s,])ул\s+/gi, '$1ул. ')
-      .replace(/(^|[\s,])проспект\s+/gi, '$1пр. ').replace(/(^|[\s,])микрорайон\s+/gi, '$1мкр. ')
-      .replace(/(^|[\s,])дом\s+(?=\d)/gi, '$1д. ').replace(/([^,\s])\s+(?=(ул|пр|мкр|д)\.\s)/g, '$1, ').replace(/\s+,/g, ',').replace(/,(?=\S)/g, ', ');
+      .replace(/(^|[\s,])(проспект|пр)\s+/gi, '$1пр. ').replace(/(^|[\s,])мкр\s+/gi, '$1мкр. ').replace(/(^|[\s,])с\s+(?=[А-ЯЁ])/g, '$1с. ').replace(/(^|[\s,])микрорайон\s+/gi, '$1мкр. ')
+      .replace(/(^|[\s,])(дом|д)\s+(?=\d)/gi, '$1д. ').replace(/(^|[\s,])село\s+/gi, '$1с. ').replace(/([^,\s])\s+(?=(ул|пр|мкр|д)\.\s)/g, '$1, ').replace(/([А-ЯЁа-яёA-Za-z]{2,}-?\d*)\s+(\d+[А-ЯЁа-яё]?(\/\d+)?)$/, '$1, $2')
+      .replace(/\s+,/g, ',').replace(/,(?=\S)/g, ', ').replace(/,\s*,/g, ',');
+  }
+  // Город и улицу сами не дописываем (Есик — город, а бывает село; Абая — улица или проспект), но подсказываем.
+  function addrHint() {
+    var a = v('b-address'), h = $('addr-hint'); if (!h) return;
+    var miss = [];
+    if (a && !/(^|[\s,])(г|с|п|пгт|а)\.\s/i.test(a)) miss.push('г. или с.');
+    if (a && !/(^|[\s,])(ул|пр|мкр|пер|б-р|ш|тракт|д)\.\s/i.test(a)) miss.push('ул. / пр. / мкр.');
+    h.textContent = miss.length ? 'Проверьте адрес: не хватает «' + miss.join('» и «') + '». Пример: г. Есик, ул. Спортивная, 26' : '';
   }
   function addItem() {
     var name = v('add-name'), q = Math.round(+v('add-q') || 0), c = Math.round((+v('add-c') || 0) * 100) / 100;
@@ -410,7 +420,7 @@
   document.addEventListener('click', function (e) { if (!e.target.closest('.ac')) acHide(); });
   $('price-type').addEventListener('change', pickCatalog);
   $('b-name').addEventListener('blur', function () { set('b-name', normBuyer(v('b-name'))); });
-  $('b-address').addEventListener('blur', function () { set('b-address', normAddress(v('b-address'))); });
+  $('b-address').addEventListener('blur', function () { set('b-address', normAddress(v('b-address'))); addrHint(); });
   $('b-bin').addEventListener('input', function () { var d = v('b-bin').replace(/\D/g, '').slice(0, 12); if (d !== v('b-bin')) set('b-bin', d); });
   $('add-btn').onclick = addItem;
   ['add-q', 'add-c'].forEach(function (id) { $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') addItem(); }); });
