@@ -126,7 +126,7 @@
         '<table><tr><th style="width:38%">Банк бенефициара</th><th>ИИК</th><th style="width:20%">БИК</th></tr>' +
         acc.map(function (a) { return '<tr><td>' + esc(a.bank) + '</td><td class="iik">' + esc(a.iik) + '</td><td>' + esc(a.bik) + '</td></tr>'; }).join('') + '</table></div>' +
       '<div class="terms">' + esc(d.terms) + '</div>' +
-      '<div class="sign"><div>Исполнитель<span class="line"></span>/ ' + esc(d.author) + ' /</div><div class="mp">М.П.</div></div>' +
+      '<div class="sign"><div>Исполнитель<span class="line"></span>/ ' + esc(d.author) + ' /</div></div>' +
       '</div>';
     return shell('Счёт на оплату № ' + (d.number || 'черновик'), b, markOf(d), INV_CSS);
   }
