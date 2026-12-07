@@ -212,10 +212,17 @@
     }
     return errs;
   }
-  function openPrint(html) {
-    var w = window.open('', '_blank');
-    if (!w) { msg('Браузер заблокировал окно печати. Разрешите всплывающие окна для этого сайта и нажмите ещё раз.', 'err'); return; }
+  // Окно печати открываем СРАЗУ по нажатию (иначе телефон/Safari блокирует его как всплывающее),
+  // а документ дописываем, когда сервер выдал номер.
+  function openPrint(html, w) {
+    w = w || window.open('', '_blank');
+    if (!w) { msg('Окно печати не открылось. Документ сохранён — откройте «Все документы» → «Печать».', 'err'); return; }
     w.document.open(); w.document.write(html); w.document.close();
+  }
+  function waitWin() {
+    var w = window.open('', '_blank');
+    if (w) { w.document.write('<p style="font:16px system-ui;padding:24px;color:#14283F">Регистрируем документ, получаем номер…</p>'); }
+    return w;
   }
   function render(d) { return F[d.kind](d); }
 
@@ -231,6 +238,7 @@
     var t = kind === 'poa' ? { sum: 0, vat: 0 } : F.totals(d.items, SELLER.vatRate);
     if (!confirm(KIND_RU[kind] + (d.buyer ? ' для «' + d.buyer.name + '»' : '') + (kind === 'poa' ? '' : ' на ' + F.money(t.sum) + ' ₸') + '.\nНомер присвоится навсегда. Продолжить?')) return;
     $('btn-register').disabled = true;
+    var win = waitWin();
     client.rpc('dg_register_document', {
       p_kind: kind, p_doc_date: d.date, p_order_no: d.order_no || null,
       p_buyer_name: d.buyer ? d.buyer.name : d.supplier, p_buyer_bin: d.buyer ? d.buyer.bin : null,
@@ -239,10 +247,11 @@
       $('btn-register').disabled = false;
       if (r.error) throw r.error;
       var row = r.data && r.data[0]; d.number = row.number; d.date = row.doc_date;
-      msg('✓ ' + KIND_RU[kind] + ' № <b>' + esc(row.number) + '</b> от ' + F.dShort(row.doc_date) + ' зарегистрирован' + (kind === 'poa' ? 'а' : kind === 'waybill' ? 'а' : '') + (row.test ? ' (тестовый — боевая нумерация с 01.01.2027)' : '') + '. Окно печати открыто.', 'ok');
-      openPrint(render(d));
+      var okText = '✓ ' + KIND_RU[kind] + ' № <b>' + esc(row.number) + '</b> от ' + F.dShort(row.doc_date) + ' зарегистрирован' + (kind === 'poa' ? 'а' : kind === 'waybill' ? 'а' : '') + (row.test ? ' (тестовый — боевая нумерация с 01.01.2027)' : '') + '.';
+      if (win && !win.closed) { openPrint(render(d), win); msg(okText + ' Окно печати открыто.', 'ok'); }
+      else msg(okText + ' Окно печати не открылось — откройте «Все документы» → «Печать».', 'ok');
     }).catch(function (err) {
-      $('btn-register').disabled = false;
+      $('btn-register').disabled = false; if (win && !win.closed) win.close();
       var m = String(err.message || err);
       if (/ambiguous/i.test(m)) m = 'Ошибка базы (исправлена в обновлении): нужно один раз выполнить team/sql/documents_v1_1.sql в Supabase (проект dragan-manager). Номер не занят, после этого нажмите ещё раз.';
       else if (/dg_register_document|does not exist|schema cache/i.test(m)) m = 'Реестр документов ещё не включён: нужно один раз выполнить team/sql/documents_v1.sql в Supabase. Пока доступен только «Черновик».';
