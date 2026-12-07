@@ -68,6 +68,16 @@
   }
   function markOf(d) { return !d.number ? 'ЧЕРНОВИК' : (/^ТЕСТ/.test(d.number) ? 'ТЕСТ' : ''); }
 
+  // Образец платёжного поручения: один или несколько счетов продавца.
+  function payBlock(S) {
+    var acc = (S.accounts && S.accounts.length) ? S.accounts : [{ bank: S.bank, iik: S.iik, bik: S.bik }];
+    var many = acc.length > 1;
+    return '<div class="c" style="font-weight:700;margin:8px 0 3px">Образец платежного поручения' + (many ? ' — оплату можно произвести на любой из счетов' : '') + '</div>' +
+      '<table class="b"><tr><td colspan="3"><b>Бенефициар:</b> ' + esc(S.name) + ' &nbsp; <b>БИН:</b> ' + esc(S.bin) + ' &nbsp; <b>Кбе:</b> ' + esc(S.kbe) + ' &nbsp; <b>Код назначения платежа:</b> ' + esc(S.knp) + '</td></tr>' +
+      '<tr><th style="width:40%">Банк бенефициара</th><th>ИИК</th><th style="width:20%">БИК</th></tr>' +
+      acc.map(function (a) { return '<tr><td>' + esc(a.bank) + '</td><td class="c"><b>' + esc(a.iik) + '</b></td><td class="c">' + esc(a.bik) + '</td></tr>'; }).join('') + '</table>';
+  }
+
   // ---------- СЧЁТ НА ОПЛАТУ ----------
   function invoice(d) {
     var S = d.seller, t = totals(d.items, S.vatRate);
@@ -75,9 +85,7 @@
       return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="r">' + qty(x.q) + '</td><td class="c">' + esc(x.unit || 'шт') + '</td><td class="r">' + money(x.c) + '</td><td class="r">' + money(x.q * x.c) + '</td></tr>';
     }).join('');
     var b = '<div class="small" style="border:1px solid #000;padding:5px 7px">' + esc(d.terms) + '</div>' +
-      '<div class="c" style="font-weight:700;margin:8px 0 3px">Образец платежного поручения</div>' +
-      '<table class="b"><tr><td style="width:55%"><b>Бенефициар:</b><br>' + esc(S.name) + '<br>БИН: ' + esc(S.bin) + '</td><td><b>ИИК</b><br>' + esc(S.iik) + '</td><td style="width:12%" class="c"><b>Кбе</b><br>' + esc(S.kbe) + '</td></tr>' +
-      '<tr><td><b>Банк бенефициара:</b><br>' + esc(S.bank) + '</td><td><b>БИК</b><br>' + esc(S.bik) + '</td><td class="c"><b>Код назначения платежа</b><br>' + esc(S.knp) + '</td></tr></table>' +
+      payBlock(S) +
       '<div class="h2">Счет на оплату № ' + esc(d.number || '____') + ' от ' + dLong(d.date) + '</div>' +
       '<table><tr><td style="width:18%">Поставщик:</td><td><b>БИН / ИИН ' + esc(S.bin) + ', ' + esc(S.name) + ', ' + esc(S.address) + '</b></td></tr>' +
       '<tr><td class="gap"></td></tr><tr><td>Покупатель:</td><td><b>БИН / ИИН ' + esc(d.buyer.bin) + ', ' + esc(d.buyer.name) + (d.buyer.address ? ', ' + esc(d.buyer.address) : '') + '</b></td></tr>' +
