@@ -112,6 +112,19 @@
     }
     return form + ' «' + capFirst(s) + '»';
   }
+  // ФИО: «водителю иванову ивану», «колжанов м.б», «драган ра» → заглавные, инициалы с точками; должность впереди — строчными
+  var POSTS = /^(водител|директор|менеджер|экспедитор|кладовщик|бухгалтер|грузчик|руководител|представител|сотрудник)/i;
+  function normFio(raw) {
+    var ws = String(raw || '').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean); if (!ws.length) return '';
+    if (ws.length === 2 && /^[а-яёa-z]{2}$/i.test(ws[1])) ws[1] = ws[1].charAt(0) + '. ' + ws[1].charAt(1) + '.';
+    ws = ws.join(' ').split(' ').map(function (w) { var m = w.match(/^([а-яёa-z])\.([а-яёa-z])\.?$/i); return m ? m[1] + '. ' + m[2] + '.' : w; }).join(' ').split(' ');
+    return ws.map(function (w, i) {
+      if (i === 0 && POSTS.test(w)) return w.toLowerCase();
+      if (/^[а-яёa-z]\.?$/i.test(w)) return w.charAt(0).toUpperCase() + '.';
+      return w.split('-').map(capFirst).join('-');
+    }).join(' ').replace(/([А-ЯЁA-Z]\.)\s+(?=[А-ЯЁA-Z]\.)/g, '$1');
+  }
+  function idByOf(s) { return /юст|мю/i.test(String(s || '')) ? 'Министерство юстиции Республики Казахстан' : 'МВД Республики Казахстан'; }
   function normAddress(raw) {
     return String(raw || '').replace(/\s+/g, ' ').trim()
       .replace(/(^|[\s,(])([а-яё])([а-яё-]{2,})/g, function (m, a, f, r) { return /^(мкр|пгт|пер|улица|город|проспект|микрорайон|дом|село)$/.test(f + r) ? m : a + f.toUpperCase() + r; })
@@ -124,6 +137,7 @@
   // Город и улицу сами не дописываем (Есик — город, а бывает село; Абая — улица или проспект), но подсказываем.
   function addrHint() {
     var a = v('b-address'), h = $('addr-hint'); if (!h) return;
+    if (kind !== 'invoice') { h.textContent = ''; return; } // в З-2 адрес покупателя не печатается
     var miss = [];
     if (a && !/(^|[\s,])(г|с|п|пгт|а)\.\s/i.test(a)) miss.push('г. или с.');
     if (a && !/(^|[\s,])(ул|пр|мкр|пер|б-р|ш|тракт|д)\.\s/i.test(a)) miss.push('ул. / пр. / мкр.');
@@ -173,7 +187,7 @@
 
   // ---------- переключение вида ----------
   function setKind(k) {
-    kind = k;
+    kind = k; if ($('addr-hint')) addrHint();
     ['invoice', 'waybill', 'poa', 'reg'].forEach(function (x) { $('tab-' + x).setAttribute('aria-pressed', String(x === k)); });
     $('view-reg').classList.toggle('hidden', k !== 'reg'); $('view-form').classList.toggle('hidden', k === 'reg');
     if (k === 'reg') { loadRegistry(); return; }
@@ -194,11 +208,13 @@
     }
     if (kind === 'invoice') d.terms = v('terms') || TERMS;
     if (kind === 'waybill') {
+      set('poa-to', normFio(v('poa-to'))); set('poa-receiver', normFio(v('poa-receiver'))); set('responsible', normFio(v('responsible')));
       d.poa = { no: v('poa-no'), date: v('poa-date'), to: v('poa-to'), receiver: v('poa-receiver') };
       d.responsible = v('responsible'); d.allowed = SELLER.head; d.released = v('released');
       d.transport = v('transport'); d.ttn = v('ttn'); d.invoice_ref = v('inv-ref');
     }
     if (kind === 'poa') {
+      set('p-to', normFio(v('p-to'))); set('p-supplier', normBuyer(v('p-supplier'))); set('p-id', v('p-id').replace(/\s/g, '').toUpperCase());
       d.to = v('p-to'); d.idNo = v('p-id'); d.idDate = v('p-id-date'); d.idBy = v('p-id-by');
       d.supplier = v('p-supplier'); d.basis = v('p-basis'); d.validTo = v('p-valid');
     }
@@ -221,6 +237,7 @@
     if (kind === 'poa') {
       [['p-to', d.to, 'кому выдана'], ['p-id', d.idNo, 'номер удостоверения'], ['p-id-date', d.idDate, 'дата удостоверения'], ['p-id-by', d.idBy, 'кем выдано'], ['p-supplier', d.supplier, 'поставщик'], ['p-valid', d.validTo, 'срок действия']]
         .forEach(function (a) { if (bad(a[0], !a[1])) errs.push(a[2]); });
+      if (d.idNo && bad('p-id', !/^\d{9}$/.test(d.idNo))) errs.push('номер удостоверения — ровно 9 цифр');
       if (d.validTo && d.validTo < d.date) { bad('p-valid', true); errs.push('срок действия раньше даты выдачи'); }
     }
     return errs;
@@ -350,7 +367,7 @@
   }
   function pickPerson() {
     var x = people.find(function (p) { return p.id === v('p-person'); });
-    if (x) { set('p-to', x.to_text); set('p-id', x.id_no); set('p-id-date', x.id_date); set('p-id-by', x.id_by); }
+    if (x) { set('p-to', x.to_text); set('p-id', x.id_no); set('p-id-date', x.id_date); set('p-id-by', idByOf(x.id_by)); }
     else if (v('p-person') === 'new') { set('p-to', ''); set('p-id', ''); set('p-id-date', ''); set('p-id-by', 'МВД Республики Казахстан'); $('p-to').focus(); }
   }
   function savePerson() {
@@ -420,6 +437,9 @@
   document.addEventListener('click', function (e) { if (!e.target.closest('.ac')) acHide(); });
   $('price-type').addEventListener('change', pickCatalog);
   $('b-name').addEventListener('blur', function () { set('b-name', normBuyer(v('b-name'))); });
+  ['poa-to', 'poa-receiver', 'responsible', 'p-to'].forEach(function (id) { $(id).addEventListener('blur', function () { set(id, normFio(v(id))); }); });
+  $('p-supplier').addEventListener('change', function () { set('p-supplier', normBuyer(v('p-supplier'))); });
+  $('p-id').addEventListener('input', function () { var x = v('p-id').replace(/\D/g, '').slice(0, 9); if (x !== v('p-id')) set('p-id', x); });
   $('b-address').addEventListener('blur', function () { set('b-address', normAddress(v('b-address'))); addrHint(); });
   $('b-bin').addEventListener('input', function () { var d = v('b-bin').replace(/\D/g, '').slice(0, 12); if (d !== v('b-bin')) set('b-bin', d); });
   $('add-btn').onclick = addItem;

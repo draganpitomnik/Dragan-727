@@ -1,0 +1,121 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Cache-Control" content="no-store"><title>DRAGAN Manager — Счета и накладные</title><style>
+:root{--navy:#14283F;--cream:#F5F0E7;--gold:#E4CC9E;--line:#dedad2;--muted:#61758a;--red:#b42318}*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:1180px;margin:auto;padding:18px 15px 70px}.hero{background:var(--navy);color:#fff;border-radius:22px;padding:22px 24px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:750}.hero h1{font:600 clamp(26px,5vw,36px)/1.2 Georgia,serif;margin:8px 0 4px}.hero p{color:#d7e0e7;margin:0}.hero a{color:var(--gold)}
+.tabs{display:flex;gap:8px;margin:18px 0 6px}.tabs button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--navy);font:700 15px system-ui;cursor:pointer}.tabs button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:14px}.card h2{font-size:17px;margin:0 0 4px}.card .sub{font-size:13px;color:var(--muted);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}.full{grid-column:1/-1}
+label{display:block;font-size:13px;font-weight:650}label small{font-weight:400;color:var(--muted)}input,select,textarea{display:block;width:100%;margin-top:4px;min-height:42px;border:1px solid #cfc8b8;border-radius:9px;padding:8px 10px;font:15px system-ui;color:var(--navy);background:#fff}textarea{min-height:70px;resize:vertical}input:focus,select:focus,textarea:focus{outline:3px solid #e4cc9e;border-color:#ae8650}
+.bad{border-color:var(--red)!important;background:#fff6f5}.seg{display:flex;gap:8px;flex-wrap:wrap}.seg button{flex:1 1 200px;min-height:56px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--navy);font:650 14px system-ui;cursor:pointer;text-align:left;padding:8px 12px}.seg button[aria-pressed=true]{border-color:var(--navy);background:#eef2f6;box-shadow:0 0 0 3px #e4cc9e}
+table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{background:var(--cream);text-align:left;font-size:12px;padding:7px}table.items td{border-top:1px solid var(--line);padding:6px 7px;vertical-align:middle}table.items td.r,table.items th.r{text-align:right;white-space:nowrap}table.items input{min-height:34px;margin:0;font-size:14px;padding:4px 7px}
+.tot{display:flex;justify-content:flex-end;gap:18px;flex-wrap:wrap;margin-top:10px;font-weight:700}.tot span{font-weight:400;color:var(--muted)}
+.guide{background:#fffdf7;border-color:#e4cc9e}.steps{margin:6px 0 0;padding-left:20px}.steps li{margin:6px 0}.add-row{margin-top:14px;padding:12px;border-radius:12px;background:#f9f6ef}.add-grid{display:grid;grid-template-columns:3fr 1fr 1fr 1fr auto;gap:8px;align-items:end;margin-top:6px}.del{border:0;background:none;color:var(--red);font-size:18px;cursor:pointer;padding:4px 8px}@media(max-width:640px){.add-grid{grid-template-columns:1fr 1fr}.add-grid .ar-name{grid-column:1/-1}}.order{background:#f9f6ef;border:1px dashed #cdbb94;border-radius:12px;padding:12px;font-size:14px}.order b{font-size:15px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.btn{border:0;border-radius:11px;padding:12px 16px;background:var(--navy);color:#fff;font:700 15px system-ui;cursor:pointer}.btn.alt{background:#e8e3d7;color:var(--navy)}.btn.gold{background:var(--gold);color:var(--navy)}.btn.small{padding:8px 11px;font-size:13px}.btn:disabled{opacity:.5;cursor:not-allowed}
+.msg{margin-top:12px;font-size:14px;border-radius:10px;padding:10px 12px;display:none}.msg.err{display:block;background:#fdecea;color:var(--red)}.msg.ok{display:block;background:#e9f5ec;color:#1d6b35}.msg.info{display:block;background:#eef2f6;color:var(--navy)}
+.lock{font-size:13px;color:var(--muted);background:#f4f1ea;border-radius:10px;padding:10px 12px;margin-top:12px}
+.reg{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:8px}.reg:first-child{border-top:0}.reg .num{font-weight:750}.reg .meta{font-size:13px;color:var(--muted)}.reg .docs{font-size:13px;margin-top:4px}.st{font-size:11px;border-radius:20px;padding:2px 8px;margin-left:6px;background:#e9f5ec;color:#1d6b35}.st.cancelled,.st.annulled{background:#fdecea;color:var(--red)}.reg .acts{display:flex;gap:6px;flex-wrap:wrap;align-items:start;justify-content:flex-end}
+.sub-form{background:#f9f6ef;border-radius:12px;padding:14px;margin-top:10px}
+.hidden{display:none!important}body.auth-loading main>*:not(.hero),body.auth-locked main>*:not(.hero):not(#gate){display:none!important}#gate{display:none}body.auth-locked #gate{display:block}
+@media(max-width:640px){.grid,.grid3{grid-template-columns:1fr}main{padding:10px 9px 50px}.card{padding:14px}.reg{grid-template-columns:1fr}.reg .acts{justify-content:flex-start}table.items .hm{display:none}}
+
+.ac{position:relative;display:block}.ac-list{position:absolute;left:0;right:0;top:100%;z-index:30;margin-top:2px;background:#fff;border:1px solid #cfc8b8;border-radius:10px;box-shadow:0 10px 28px rgba(20,40,63,.18);max-height:min(360px,52vh);overflow-y:auto;-webkit-overflow-scrolling:touch}.ac-list button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid #f0ece3;background:#fff;color:var(--navy);font:15px/1.3 system-ui;padding:10px 12px;cursor:pointer;min-height:44px;align-items:center}.ac-list button:first-child{border-top:0}.ac-list button.on,.ac-list button:hover{background:#f4efe3}.ac-list .pr{font-size:13px;color:var(--muted);white-space:nowrap}.ac-list .none{padding:10px 12px;font-size:13px;color:var(--muted)}.ac-list mark{background:#f6e7c4;color:inherit;border-radius:3px}
+.tot .words{flex-basis:100%;text-align:right;font-weight:400;font-size:13px;color:var(--muted)}.chk{display:flex;gap:8px;align-items:center;font-weight:650}.chk input{width:auto;min-height:0;margin:0}</style><script src="../nav.js" defer></script></head><body class="auth-loading"><main>
+<header class="hero"><div class="eyebrow">DRAGAN · WORKSPACE</div><h1>Счета, накладные, доверенности</h1><p><span id="who">Проверяем доступ…</span> · <a href="index.html">← в кабинет</a></p></header>
+<section id="gate" class="card"><h2>Нужен вход</h2><p>Откройте <a href="index.html">кабинет</a>, войдите рабочей почтой и вернитесь сюда.</p></section>
+
+<div class="tabs" role="tablist"><button type="button" id="tab-invoice">Счёт</button><button type="button" id="tab-waybill">Накладная</button><button type="button" id="tab-poa">Доверенность</button><button type="button" id="tab-reg">Все документы</button></div>
+
+<section id="view-form">
+ <div class="card guide"><h2 id="form-title">Счёт на оплату</h2>
+  <ol class="steps" data-for="invoice"><li><b>Позиции</b> — из заявки клиента (вставьте ссылку) или из прайса ниже.</li><li><b>Покупатель</b> — выберите договор, реквизиты подставятся. Нет договора — впишите название и БИН, в счёте будет «Без договора».</li><li><b>«Черновик»</b> — посмотреть без номера. <b>«Зарегистрировать»</b> — номер навсегда и печать / PDF.</li></ol>
+  <ol class="steps hidden" data-for="waybill"><li><b>Выберите оплаченный счёт</b> — покупатель и позиции подставятся. Отгружаете не всё — поправьте количество.</li><li><b>Доверенность клиента</b> — номер, дата, кому выдана. Без доверенности товар не отпускаем.</li><li><b>Зарегистрировать</b> → печать в 2 экземплярах, подписи, печать ТОО.</li></ol>
+  <ol class="steps hidden" data-for="poa"><li>Наша доверенность — <b>на нашего водителя</b>, когда он забирает груз у поставщика или с терминала.</li><li><b>Выберите, кто забирает</b> — водитель или директор, данные подставятся.</li><li><b>От какой компании и по какому документу</b>, и что получить — всё.</li></ol>
+ </div>
+
+ <div class="card" data-for="invoice waybill"><h2>1. Откуда взять</h2>
+  <div class="grid">
+   <label class="full" data-for="waybill">Из счёта <small>(покупатель и позиции подставятся)</small><select id="from-invoice"><option value="">— выбрать счёт —</option></select></label>
+   <label class="full" data-for="invoice">Ссылка на заявку клиента <small>(необязательно)</small><input id="order-link" type="url" placeholder="https://draganpitomnik.github.io/Dragan-727/z-…html#o=…"></label>
+   <div class="full" data-for="invoice"><button class="btn alt small" type="button" id="order-load">Загрузить заявку</button></div>
+  </div>
+  <div id="order-box" class="order hidden" style="margin-top:10px"></div>
+ </div>
+
+ <div class="card" data-for="invoice waybill"><h2>2. Покупатель</h2>
+  <div class="grid">
+   <label class="full">Договор <small>(только ТОО, зарегистрированные)</small><select id="from-contract"><option value="">— без договора / вписать вручную —</option></select></label>
+   <label class="full">Покупатель <small>(пишите как удобно — кабинет сам приведёт к виду ТОО «Название» / ИП Фамилия И.О.)</small><input id="b-name" placeholder="ТОО «Ландшафт плюс» или ИП Иванов И.И."></label>
+   <label>БИН / ИИН<input id="b-bin" inputmode="numeric" maxlength="14" placeholder="12 цифр"></label>
+   <label>Юридический адрес <small>(из реквизитов клиента)</small><input id="b-address" placeholder="г. Алматы, ул. Абая, 1"><small id="addr-hint" style="display:block;color:#b42318;font-weight:600;margin-top:3px"></small></label>
+   <label>№ договора <small>(пусто = «Без договора»)</small><input id="c-no"></label>
+   <label>Дата договора<input id="c-date" type="date"></label>
+  </div>
+ </div>
+
+ <div class="card"><h2><span data-for="invoice waybill">3.</span><span data-for="poa">1.</span> Позиции</h2>
+  <div class="add-row"><b>Добавить позицию</b><div class="sub" style="font-size:13px;color:var(--muted);margin:0">Начните вводить (любую часть названия, сорт или тару) — ниже откроется список растений из прайса, выберите строку. Названия — строго из прайса, так же они будут у бухгалтера в 1С.</div>
+   <div class="add-grid">
+    <label class="ar-name">Наименование<span class="ac"><input id="add-name" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Голубика, пузыреплодник, Р9…" role="combobox" aria-expanded="false" aria-controls="ac-list"><span id="ac-list" class="ac-list hidden" role="listbox"></span></span></label>
+    <label data-for="invoice waybill">Цена<select id="price-type"><option value="opt">опт (с НДС)</option><option value="ret">розница</option></select></label>
+    <label>Кол-во<input id="add-q" type="number" min="1"></label>
+    <label data-for="invoice waybill">Цена, ₸<input id="add-c" type="number" min="0" step="0.01"></label>
+    <button class="btn" type="button" id="add-btn">＋</button>
+   </div>
+  </div>
+  <div id="items" style="margin-top:12px"></div>
+  <div class="tot" id="tot"></div>
+ </div>
+
+ <div class="card" data-for="waybill"><h2>4. Доверенность клиента и подписи</h2>
+    <div class="grid" id="poa-fields">
+   <label>№ доверенности<input id="poa-no"></label>
+   <label>Дата доверенности<input id="poa-date" type="date"></label>
+   <label class="full">Выданной <small>(кому — как в доверенности, в дательном падеже: «Колжанову М.Б.»)</small><input id="poa-to"></label>
+  </div>
+  <div class="grid" style="margin-top:10px">
+   <label>Запасы получил <small>(Фамилия И.О.)</small><input id="poa-receiver" placeholder="Колжанов М.Б."></label>
+   <label>Отпустил<select id="released"></select></label>
+   <label>Ответственный за поставку<input id="responsible"></label>
+   <label>Транспортная организация <small>(если есть)</small><input id="transport"></label>
+   <label>ТТН (номер, дата) <small>(если есть)</small><input id="ttn"></label>
+   <label>Основание<input id="inv-ref" placeholder="Счёт № … от …"></label>
+  </div>
+ </div>
+
+ <div class="card" data-for="poa"><h2>2. Кому и на что</h2>
+  <div class="grid">
+   <label class="full">Кто забирает<select id="p-person"><option value="">— выбрать —</option></select></label>
+   <label class="full">Выдана <small>(должность и ФИО в дательном падеже)</small><input id="p-to" placeholder="водителю Иванову Ивану Ивановичу"></label>
+   <label>Удостоверение личности №<input id="p-id"></label>
+   <label>Дата выдачи удостоверения<input id="p-id-date" type="date"></label>
+   <label class="full">Кем выдано<input id="p-id-by"></label>
+   <div class="full admin-only hidden"><button class="btn alt small" type="button" id="p-save">Сохранить этого человека в список</button> <small style="color:var(--muted)">видно только вам; паспортные данные хранятся в закрытой базе</small></div>
+   <label class="full">На получение от <small>(поставщик)</small><input id="p-supplier" list="supplier-list" placeholder="Товарищество с ограниченной ответственностью «…»"><datalist id="supplier-list"></datalist></label>
+   <label class="full">Активов по <small>(документ: счёт, инвойс — номер и дата)</small><input id="p-basis" placeholder="счёт № 15 от 05.12.2026"></label>
+   <label>Действительна по<input id="p-valid" type="date"></label>
+  </div>
+ </div>
+
+ <div class="card"><h2>Дата и печать</h2>
+  <div class="grid">
+   <label>Дата документа<input id="doc-date" type="date"></label>
+   <label class="full" data-for="invoice">Условия в шапке счёта<textarea id="terms"></textarea></label>
+  </div>
+  <div class="actions"><button class="btn alt" type="button" id="btn-draft">Черновик (без номера)</button><button class="btn" type="button" id="btn-register">Зарегистрировать № и распечатать</button></div>
+  <div class="msg" id="msg"></div>
+  <p class="lock">До 01.01.2027 документы получают тестовые номера «ТЕСТ-N». С 1 января — боевая нумерация с № 1, отдельно для счетов, накладных и доверенностей. Ошибка в документе — «Аннулировать» во вкладке «Все документы» и выписать заново.</p>
+ </div>
+</section>
+
+<section id="view-reg" class="hidden">
+ <div class="card"><h2>Все документы</h2><p class="sub">Все выписанные счета, накладные и доверенности ТОО: найти, перепечатать, аннулировать. Бухгалтеру — кнопка ниже.</p>
+  <div class="grid3"><label>Вид<select id="reg-kind"><option value="">все</option><option value="invoice">счета</option><option value="waybill">накладные</option><option value="poa">доверенности</option></select></label><label>С<input id="reg-from" type="date"></label><label>По<input id="reg-to" type="date"></label></div>
+  <div class="actions"><button class="btn gold small" type="button" id="btn-csv">Реестр накладных для 1С (Excel)</button></div>
+  <div id="reg-list" style="margin-top:10px"></div>
+ </div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js"></script>
+<script src="documents/assets.js?v=1.8"></script>
+<script src="documents/forms.js?v=1.8"></script>
+<script src="documents/app.js?v=1.8"></script>
+</body></html>
