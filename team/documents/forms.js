@@ -101,7 +101,7 @@
     '.howpay table{width:100%;border-collapse:collapse}.howpay th{font-size:9.5px;font-weight:600;color:#5b6b7c;text-align:left;padding:5px 10px}.howpay td{padding:5px 10px;border-top:1px solid #eee8dc;font-size:10.5px}.howpay .iik{font-weight:600;letter-spacing:.3px;color:#14283F}' +
     '.terms{margin-top:12px;border-left:3px solid #E4CC9E;padding:4px 10px;font-size:9px;color:#3b4a5a;line-height:1.4}' +
     '@media screen and (max-width:600px){.page{padding:4mm 3mm}.parties{grid-template-columns:1fr}.sum{flex-direction:column}.tot{width:100%}.inv-top img{height:14mm}.inv-top h1{font-size:20px}.bar{flex-wrap:wrap}}' +
-    '.sign{display:flex;justify-content:space-between;margin-top:22px;font-size:10.5px}.sign .line{display:inline-block;width:46mm;border-bottom:1px solid #1d2a38;margin:0 6px}';
+    '.sign{display:flex;justify-content:space-between;align-items:center;margin-top:22px;font-size:10.5px}.sign .mp{width:42mm;min-height:30mm;display:flex;align-items:center;justify-content:center;color:#5b6b7c;font-size:10.5px}.sign .line{display:inline-block;width:46mm;border-bottom:1px solid #1d2a38;margin:0 6px}';
   function q2(s) { return String(s || '').replace(/"([^"]+)"/g, '«$1»'); } // в печати — «ёлочки»
   function invoice(d) {
     var S = Object.assign({}, d.seller, { name: q2(d.seller.name), accounts: (d.seller.accounts || []).map(function (a) { return Object.assign({}, a, { bank: q2(a.bank) }); }), bank: q2(d.seller.bank) }), t = totals(d.items, S.vatRate), B = d.buyer || {};
@@ -126,7 +126,7 @@
         '<table><tr><th style="width:38%">Банк бенефициара</th><th>ИИК</th><th style="width:20%">БИК</th></tr>' +
         acc.map(function (a) { return '<tr><td>' + esc(a.bank) + '</td><td class="iik">' + esc(a.iik) + '</td><td>' + esc(a.bik) + '</td></tr>'; }).join('') + '</table></div>' +
       '<div class="terms">' + esc(d.terms) + '</div>' +
-      '<div class="sign"><div>Исполнитель<span class="line"></span>/ ' + esc(d.author) + ' /</div></div>' +
+      '<div class="sign"><div>Исполнитель<span class="line"></span>/ ' + esc(d.author) + ' /</div><div class="mp">М.П.</div></div>' +
       '</div>';
     return shell('Счёт на оплату № ' + (d.number || 'черновик'), b, markOf(d), INV_CSS);
   }
