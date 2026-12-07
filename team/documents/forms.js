@@ -133,7 +133,7 @@
 
   // ---------- НАКЛАДНАЯ З-2 ----------
   function waybill(d) {
-    var S = d.seller, t = totals(d.items, S.vatRate);
+    var S = Object.assign({}, d.seller, { name: q2(d.seller.name) }), t = totals(d.items, S.vatRate);
     var rows = d.items.map(function (x, i) {
       var s = Math.round(x.q * x.c * 100) / 100;
       return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="c">' + esc(x.code || '') + '</td><td class="c">' + esc(x.unit || 'шт') + '</td><td class="r">' + qty(x.q) + '</td><td class="r">' + qty(x.q) + '</td><td class="r">' + money(x.c) + '</td><td class="r">' + money(s) + '</td><td class="r">' + (S.vatRate ? money(vatOf(s, S.vatRate)) : '—') + '</td></tr>';
@@ -145,14 +145,14 @@
       '<table style="margin-top:4px"><tr><td></td><td style="width:36%"><table class="b"><tr><th>Номер документа</th><th>Дата составления</th></tr><tr><td class="c"><b>' + esc(d.number || '____') + '</b></td><td class="c"><b>' + dShort(d.date) + '</b></td></tr></table></td></tr></table>' +
       '<div class="h1">НАКЛАДНАЯ НА ОТПУСК ЗАПАСОВ НА СТОРОНУ</div>' +
       '<table class="b"><tr><th>Организация (индивидуальный предприниматель) - отправитель</th><th>Организация (индивидуальный предприниматель) - получатель</th><th>Ответственный за поставку (Ф.И.О.)</th><th>Транспортная организация</th><th>Товарно-транспортная накладная (номер, дата)</th></tr>' +
-      '<tr><td>' + esc(S.name) + '</td><td>' + esc(d.buyer.name) + (d.buyer.bin ? '<br>БИН ' + esc(d.buyer.bin) : '') + '</td><td>' + esc(d.responsible) + '</td><td>' + esc(d.transport || '') + '</td><td>' + esc(d.ttn || '') + '</td></tr></table>' +
+      '<tr><td>' + esc(S.name) + '</td><td>' + esc(d.buyer.name) + (d.buyer.bin ? '<br>ИИН/БИН ' + esc(d.buyer.bin) : '') + '</td><td>' + esc(d.responsible) + '</td><td>' + esc(d.transport || '') + '</td><td>' + esc(d.ttn || '') + '</td></tr></table>' +
       '<table class="b" style="margin-top:8px"><tr><th rowspan="2" style="width:5%">Номер по порядку</th><th rowspan="2">Наименование, характеристика</th><th rowspan="2" style="width:10%">Номенкла&shy;турный номер</th><th rowspan="2" style="width:7%">Единица измерения</th><th colspan="2">Количество</th><th rowspan="2" style="width:11%">Цена за единицу, в KZT</th><th rowspan="2" style="width:12%">Сумма с НДС, в KZT</th><th rowspan="2" style="width:11%">Сумма НДС, в KZT</th></tr>' +
       '<tr><th style="width:7%">подлежит отпуску</th><th style="width:7%">отпущено</th></tr>' +
       '<tr><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th></tr>' + rows +
       '<tr><td></td><td class="r"><b>Итого</b></td><td></td><td></td><td class="r"><b>' + qty(t.qty) + '</b></td><td class="r"><b>' + qty(t.qty) + '</b></td><td class="c">х</td><td class="r"><b>' + money(t.sum) + '</b></td><td class="r"><b>' + (S.vatRate ? money(t.vat) : '—') + '</b></td></tr></table>' +
       '<table style="margin-top:8px"><tr><td style="width:42%">Всего отпущено количество запасов (прописью)</td><td class="u"><b>' + esc(qtyWords(t.qty)) + '</b></td></tr>' +
       '<tr><td>на сумму (прописью), в KZT</td><td class="u"><b>' + esc(moneyWords(t.sum)) + '</b></td></tr></table>' +
-      '<table class="sig" style="margin-top:6px"><tr><td style="width:50%">Отпуск разрешил ________ / ________ / <b>' + esc(d.allowed) + '</b><div class="tiny">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;должность &nbsp;&nbsp;&nbsp;&nbsp; подпись &nbsp;&nbsp;&nbsp;&nbsp; расшифровка подписи</div></td><td>' + poaLine + '</td></tr>' +
+      '<table class="sig" style="margin-top:6px"><tr><td style="width:50%">Отпуск разрешил <u>&nbsp;Директор&nbsp;</u> / ________ / <b>' + esc(d.allowed) + '</b><div class="tiny">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;должность &nbsp;&nbsp;&nbsp;&nbsp; подпись &nbsp;&nbsp;&nbsp;&nbsp; расшифровка подписи</div></td><td>' + poaLine + '</td></tr>' +
       '<tr><td>Главный бухгалтер ________ / <b>Не предусмотрен</b><div class="tiny">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;подпись &nbsp;&nbsp;&nbsp;&nbsp; расшифровка подписи</div></td><td></td></tr>' +
       '<tr><td>М.П.</td><td></td></tr>' +
       '<tr><td>Отпустил ________ / <b>' + esc(d.released) + '</b><div class="tiny">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;подпись &nbsp;&nbsp;&nbsp;&nbsp; расшифровка подписи</div></td>' +
@@ -161,8 +161,15 @@
   }
 
   // ---------- ДОВЕРЕННОСТЬ Д-1 ----------
+  // «счет №1 от 7.12.26» → «счёту на оплату № 1 от 07.12.2026»
+  function basisText(b) {
+    var s = String(b || '').replace(/\s+/g, ' ').trim();
+    s = s.replace(/^(сч[её]т(у)?(\s+на\s+оплату)?)\s*/i, 'счёту на оплату ').replace(/^инвойс(у)?\s*/i, 'инвойсу ').replace(/^договор(у)?\s*/i, 'договору ')
+      .replace(/№\s*/g, '№ ').replace(/\b(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})\b/g, function (m, d, mo, y) { return ('0' + d).slice(-2) + '.' + ('0' + mo).slice(-2) + '.' + (y.length === 2 ? '20' + y : y); });
+    return s.trim();
+  }
   function poa(d) {
-    var S = d.seller, payer = esc(S.name) + ', БИН / ИИН ' + esc(S.bin) + ', ' + esc(S.address), tq = 0;
+    var S = Object.assign({}, d.seller, { name: q2(d.seller.name), bank: q2(d.seller.bank) }), payer = esc(S.name) + ', БИН / ИИН ' + esc(S.bin) + ', ' + esc(S.address), tq = 0;
     var rows = d.items.map(function (x, i) { tq += +x.q || 0; return '<tr><td class="c">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="c">' + esc(x.unit || 'шт') + '</td><td>' + qty(x.q) + ' (' + esc(qtyWords(x.q)) + ')</td></tr>'; }).join('');
     function line(v, cap) { return '<div class="u">' + v + '</div><div class="cap">' + cap + '</div>'; }
     var b = '<div class="app">Приложение 6<br>к приказу Министра финансов<br>Республики Казахстан<br>от 20 декабря 2012 года № 562<br><b>Форма Д-1</b></div>' +
@@ -174,8 +181,8 @@
       line('Счет № <b>' + esc(S.iik) + '</b> в <b>' + esc(S.bank) + '</b>', 'наименование банка') +
       line('Выдана <b>' + esc(d.to) + '</b>', 'должность, фамилия, имя, отчество') +
       line('Удостоверение личности (паспорт) № <b>' + esc(d.idNo) + '</b> от <b>' + dShort(d.idDate) + '</b> выдан <b>' + esc(d.idBy) + '</b>', 'кем выдано удостоверение (паспорт) и когда') +
-      line('На получение от <b>' + esc(d.supplier) + '</b>', 'наименование поставщика') +
-      line('активов по <b>' + esc(d.basis || '') + '</b>', 'наименование, номер и дата документа') +
+      line('На получение от <b>' + esc(q2(d.supplier)) + '</b>', 'наименование поставщика') +
+      line('активов по <b>' + esc(basisText(d.basis)) + '</b>', 'наименование, номер и дата документа') +
       '<table class="b" style="margin-top:10px"><tr><th style="width:8%">Номер по порядку</th><th>Наименование активов</th><th style="width:12%">Единица измерения</th><th style="width:30%">Количество (прописью)</th></tr><tr><th>1</th><th>2</th><th>3</th><th>4</th></tr>' + rows +
       '<tr><td></td><td class="r"><b>Итого</b></td><td></td><td><b>' + qty(tq) + ' (' + esc(qtyWords(tq)) + ')</b></td></tr></table>' +
       '<table class="sig" style="margin-top:14px"><tr><td colspan="2">Подпись лица, получившего доверенность ______________________ удостоверяем:</td></tr>' +
