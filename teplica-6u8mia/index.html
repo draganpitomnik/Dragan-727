@@ -506,6 +506,50 @@ const WORKFUN = {
   ingrid: ['Папка 17 из 340', 'Кто так называет файлы?!', 'Штамп. Штамп. Штамп', 'Это сюда. А это — в архив', '«финал_v7_точно» — серьёзно?'],
 };
 
+// ---------- Откуда пришла задача (08.12.2026) ----------
+// Шеф (запуск из его бота / руками в n8n) — из «Кабинета шефа» летит предмет; ночью — подушка.
+// {n} в репликах менеджеров — имя в дательном падеже (к Петровичу, Гансу…).
+// Менеджеры (бот менеджеров) — из их двери летит голубь с запиской. По расписанию — звенит будильник.
+// В ответ результат улетает самолётиком туда, откуда пришла задача.
+const REQ = {
+  bossShout: ['Шеф: Лови задачку!', 'Шеф: Срочно!', 'Шеф: Эй, работяги!', 'Шеф: Это надо было вчера', 'Шеф: Кто свободен? Ты!',
+    '!Шеф: Подъём, мать вашу', '!Шеф: Ну-ка, шевелись, блин'],
+  bossNight: ['Шеф: Не спать!', 'Шеф: Я не сплю — и вы не спите', 'Шеф: Ночная смена!', '!Шеф: Подъём, сони, блядь'],
+  hit: {   // предмет от шефа прилетел в голову
+    stella: ['Ай! Шеф, я же начальница!', 'Поймала. Почти', 'Так, кто кидается? А, шеф…', '!Шеф, блядь, причёску!'],
+    petrovich: ['Ай-яй! Шеф, панаму помял', 'Понял, понял, не кидайся', 'Хорошо, что не стопкой', '!Ёб… понял, шеф'],
+    gans: ['Траектория неоптимальна', 'Попадание 100%. Уважаю', 'Ай! Очки целы. Считаю', '!Шеф, это, сука, больно'],
+    kaylee: ['Ай! Это в сторис', 'Шеф, а можно дубль?', 'Ну вот, макияж…', '!Охренеть, шеф, прямо в лицо'],
+    pedro: ['Ай! Посылочка от шефа!', 'Поймал! Почти', 'Шеф, у меня ж кепка!', '!Шеф, ёлки-палки, больно'],
+    ingrid: ['Это не по регламенту', 'Принято. Подшиваю тапок', 'Зафиксирую в журнал', '!Ай, чёрт, по регламенту!'],
+  },
+  item: {   // что прилетело — подпись при попадании
+    tapok: ['Тапок?!', 'Опять тапок', 'Тапком? Серьёзно?'],
+    kirpich: ['Кирпич с запиской…', 'Почта России отдыхает', 'Записка на кирпиче. Мило'],
+    ogurec: ['Огурец? Свой, с теплицы?', 'Огурчиком… ну хоть закусь'],
+    kom: ['Бумажка. Ладно', 'Комок от шефа'],
+    podushka: ['Подушка… шеф не спит', 'Мягко. Но обидно'],
+  },
+  mgrSend: ['Наташа: Гуля, лети к {n}', 'Вася: Голубь, к {n}!', 'Наташа: Записка {n}, срочно', 'Вася: Клиент ждёт, лети', '!Вася: Лети уже, курица'],
+  pigeon: {   // голубь менеджеров прилетел
+    stella: ['О, девочки пишут', 'Голубь, не на блузку!', 'Так, что там у менеджеров?'],
+    petrovich: ['Звонят… то есть летят. Читаю', 'Наташ, ну голубем-то зачем?', 'Гуля, на панаму не гадь'],
+    gans: ['Голубиная почта. 1890 год', 'Записка… помята на 12%', 'Ганс читает. Ганс недоволен'],
+    kaylee: ['Голубь! Это в сторис!', 'Птичка, повернись к свету', 'Вася шлёт голубей. Вайб'],
+    pedro: ['Коллега! Голубь-почтальон!', 'Конкурент, но уважаю', 'Посылочка мне? Ура!'],
+    ingrid: ['Входящее № 1. Голубь', 'Регистрирую. Голубя тоже', 'Записка без даты. Ужас'],
+  },
+  clock: ['Дзынь! По расписанию', 'Будильник. Встаю', 'Ещё пять минуточек…', 'Расписание — святое', '!Сука, будильник'],
+  shoo: {   // голубь просто так сел на голову (свободное время)
+    stella: ['Кыш! Я не памятник', 'Птица, ты уволена'],
+    petrovich: ['Гуля, кыш с панамы', 'О, закусь прилетела. Шучу'],
+    gans: ['Голубь на голове. Риск 40%', '!Он мне на график насрал!'],
+    kaylee: ['Не двигайся, снимаю!', 'Голубь — это контент'],
+    pedro: ['Птичка, ты не посылка', 'Кыш, конкурент!'],
+    ingrid: ['Голубь вне реестра. Кыш', 'Нарушение. Записываю'],
+  },
+};
+
 // «Теплица» — движок демо. Данные: META, ISO, SCEN, REACT_ERR, GAGS.
 const NS = 'http://www.w3.org/2000/svg';
 const P = (x, y, z = 0) => [ISO.OX + (x - y) * ISO.S * ISO.C, ISO.OY + (x + y) * ISO.S * .5 - z * ISO.S];
@@ -811,10 +855,13 @@ function deliver(id, label, wf) {
   const h = H[id];
   if (h.walking || h.route.length) return;
   let dest = destOf(id, label, wf);
+  const from = h.reqFrom; h.reqFrom = null;
+  if (from === 'mgr') dest = 'mgr';
+  else if (from === 'boss' && id !== 'petrovich' && id !== 'ingrid') dest = 'boss';
   if (dest === 'stella' && id === 'stella') dest = 'boss';
   if (dest === 'channel') { h.busy = false; finishDone(h, id, label); return; }
   const office = ['stella', 'gans', 'kaylee', 'ingrid'].includes(id);
-  if (office && dest !== 'stella' && Math.random() < .5) return walkDeliver(id, label, dest);
+  if (!from && office && dest !== 'stella' && Math.random() < .5) return walkDeliver(id, label, dest);
   if (id === 'ingrid' && dest === 'stella' && Math.random() < .5) return walkDeliver(id, label, dest);
   // самолётик: сложить и запустить адресату
   h.busy = true;
@@ -1085,14 +1132,15 @@ function gagTick() {
 function demoTick() {
   if (!LOST) {
     if (Math.random() < .15 && !H.stella.busy && !H.petrovich.busy && !H.stella.route.length && !H.petrovich.route.length) {
-      startJob('stella', { label: 'Отвечаю шефу', dur: 16000 });
-      setTimeout(() => { delegate(); setTimeout(() => startJob('petrovich', { label: 'Отвечаю шефу (через Стеллу)', dur: 12000 }), 4500); }, 2500);
+      H.stella.busy = true; request('stella', 'boss', () => { startJob('stella', { label: 'Отвечаю шефу', dur: 16000 }); H.stella.reqFrom = 'boss'; });
+      setTimeout(() => { delegate(); setTimeout(() => { startJob('petrovich', { label: 'Отвечаю шефу (через Стеллу)', dur: 12000 }); H.petrovich.reqFrom = 'boss'; }, 4500); }, 5500);
       setTimeout(demoTick, rr(5000, 11000)); return;
     }
     const ids = ['stella', 'petrovich', 'petrovich', 'gans', 'kaylee', 'kaylee', 'pedro', 'ingrid', 'ingrid'];
     const id = rnd(ids), h = H[id];
     if (!h.walking && h.state !== 'err') {
-      if (!h.busy) startJob(id);
+      if (!h.busy) { const src = id === 'petrovich' ? rnd(['mgr', 'mgr', 'boss']) : id === 'ingrid' || id === 'pedro' ? rnd(['clock', 'mgr']) : id === 'kaylee' ? rnd(['clock', 'boss']) : 'boss';
+        h.busy = true; request(id, src, () => { h.busy = false; startJob(id, src === 'mgr' && id === 'petrovich' ? { label: 'Звонит ' + rnd(['Наталья', 'Василина']) + ': ' + rnd(['что с туей?', 'чем кормить голубику?', 'почему желтеет гортензия?']) } : {}); h.reqFrom = src; }); }
       else if (h.jobs >= 1 && Math.random() < .3) startJob(id);
     }
   }
@@ -1109,7 +1157,7 @@ function statusText(h) {
   const st = SCEN[h.m.id].st;
   if (h.state === 'idle') return (NIGHT ? st.night : st.idle) + (h.errNote ? ` · была ошибка в ${hm(h.errNote.at)}` : '');
   const base = st[h.state] || '';
-  const lab = h.label && h.state !== 'done' ? ' · ' + h.label.toLowerCase() : '';
+  const lab = (h.label && h.state !== 'done' ? ' · ' + h.label.toLowerCase() : '') + (h.reqFrom && ['work', 'over', 'long'].includes(h.state) ? ' · ' + SRC_TXT[h.reqFrom] : '');
   return h.state === 'over' ? base + ' · ' + (h.jobs) + ' дела' : base + lab;
 }
 const rows = $('rows');
@@ -1208,6 +1256,156 @@ function ackErr(h) {
 }
 const hm = s => new Date(s).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Almaty' });
 
+// ---------- откуда пришла задача: шеф, менеджеры, будильник (08.12.2026) ----------
+// Честно: источник — из данных n8n (режим запуска mode + имя воркфлоу). Непонятно откуда — ничего не кидаем.
+const MGR_RE = /менеджер|Заказы и резерв|Реестр|кабинет|наталь|василин/i;
+const CLOCK_RE = /утренн|Автопилот|KB|KM|документы с Диска|Склад из таблицы|Фотокаталог|канал|с сайта|Погода|синхрониз|ночн/i;
+const BOSS_RE = /главная система|Аналитик|Контент|Стикер|Помощник|Агроном/i;
+function srcOf(wf, mode, running) {
+  const t = wf || '';
+  if (mode === 'trigger') return 'clock';
+  if (mode === 'manual') return 'boss';                 // шеф сам нажал кнопку в n8n
+  if (MGR_RE.test(t)) return 'mgr';
+  if (mode === 'integrated') {                           // вызван другим воркфлоу: смотрим, кто сейчас звал
+    if ((running || []).some(r => MGR_RE.test(r.wf || ''))) return 'mgr';
+    return null;
+  }
+  if (mode === 'webhook') return BOSS_RE.test(t) || !CLOCK_RE.test(t) ? 'boss' : null;
+  if (!mode) return CLOCK_RE.test(t) ? 'clock' : BOSS_RE.test(t) ? 'boss' : null;   // старая функция без mode
+  return null;
+}
+const NAME_DAT = { stella: 'Стелле', petrovich: 'Петровичу', gans: 'Гансу', kaylee: 'Кайли', pedro: 'Педро', ingrid: 'Ингрид' };
+const SRC_TXT = { boss: 'от шефа', mgr: 'от менеджеров', clock: 'по расписанию' };
+const BOSS_DOOR = P(0, 6.25, 1.3);
+const MGR_DOOR = P(1.4, 0, 1.3);
+function headXY(h) { const [X, Y] = P(h.x, h.y); return [X, Y - 410 * h.m.k * .95]; }
+function shoulderXY(h) { const [X, Y] = P(h.x, h.y); return [X + 26 * h.dir, Y - 410 * h.m.k * .74]; }
+const fxLayer = mk('g', {}, bubLayer.parentNode);   // летающее — поверх облачков
+function sayAt(x, y, text, ms = 2600, kind = 'work') {
+  if (!text || LOST) return;
+  const g = bubbleAt(x, y, text, kind); setTimeout(() => g.remove(), ms);
+}
+const ITEM_SVG = {
+  tapok: '<ellipse rx="22" ry="9" fill="#c0563f" stroke="#2b2a26" stroke-width="2"/><ellipse cx="-4" rx="15" ry="5.5" fill="#e9c8a0"/><path d="M-4,-7 q12,-12 22,1" fill="#e9a03b" stroke="#2b2a26" stroke-width="2"/><circle cx="8" cy="-9" r="3" fill="#fffaf0"/>',
+  kirpich: '<rect x="-20" y="-9" width="40" height="18" rx="2" fill="#b5523b" stroke="#2b2a26" stroke-width="2"/><path d="M-20,0 H20 M-6,-9 V0 M8,0 V9" stroke="#7a3424" stroke-width="1.4"/><rect x="-8" y="-15" width="18" height="12" fill="#fffaf0" stroke="#2b2a26" stroke-width="1.4" transform="rotate(-8)"/><path d="M-12,-3 L14,-3" stroke="#c99a3c" stroke-width="2"/>',
+  ogurec: '<ellipse rx="22" ry="8" fill="#5f8a3e" stroke="#2b2a26" stroke-width="2"/><g fill="#a9cf7a"><circle cx="-10" cy="-2" r="1.6"/><circle cx="-2" cy="2" r="1.6"/><circle cx="7" cy="-3" r="1.6"/><circle cx="14" cy="1" r="1.6"/></g><path d="M20,-2 q6,-4 7,-9" fill="none" stroke="#5f6f4e" stroke-width="2"/>',
+  kom: '<path d="M-12,-6 L-4,-13 L6,-10 L13,-2 L10,9 L0,13 L-10,9 L-14,1 Z" fill="#fffaf0" stroke="#2b2a26" stroke-width="2"/><path d="M-6,-5 L4,2 M2,-8 L-3,6 M6,-2 L10,6" stroke="#9aa5b1" stroke-width="1.3"/>',
+  podushka: '<rect x="-24" y="-13" width="48" height="26" rx="11" fill="#f5f0e7" stroke="#2b2a26" stroke-width="2"/><path d="M-14,-2 q14,8 28,0" fill="none" stroke="#c9c0ae" stroke-width="1.6"/>',
+};
+function pigeonSVG() {
+  return '<g class="pw"><path d="M-2,-4 Q-18,-26 -30,-14 Q-16,-12 -6,2 Z" fill="#9aa5b1" stroke="#2b2a26" stroke-width="1.6"/></g>' +
+    '<path d="M-22,4 L-34,0 L-30,10 Z" fill="#7d8894" stroke="#2b2a26" stroke-width="1.5"/>' +
+    '<ellipse cx="-6" cy="4" rx="18" ry="10" fill="#b4bec8" stroke="#2b2a26" stroke-width="1.8"/>' +
+    '<circle cx="12" cy="-4" r="7.5" fill="#8b97a3" stroke="#2b2a26" stroke-width="1.8"/><path d="M7,1 q5,5 10,1" fill="#6a9b8a" opacity=".8"/>' +
+    '<circle cx="14" cy="-6" r="1.8" fill="#2b2a26"/><path d="M19,-4 L26,-2 L19,0 Z" fill="#e0a43a" stroke="#2b2a26" stroke-width="1"/>' +
+    '<rect x="22" y="-3" width="12" height="8" rx="1" fill="#fffaf0" stroke="#2b2a26" stroke-width="1.2" transform="rotate(12 22 -3)"/>' +
+    '<path d="M-6,13 v6 M0,13 v6" stroke="#e0a43a" stroke-width="2"/>';
+}
+// полёт по дуге: spin — вращать (брошенный предмет), flap — махать крыльями (голубь)
+function arc(g, from, to, opt, onLand) {
+  const tgt = typeof to === 'function' ? to : () => to;
+  const [x0, y0] = from, [x2_, y2_] = tgt();
+  const dist = Math.hypot(x2_ - x0, y2_ - y0);
+  const x1 = (x0 + x2_) / 2, y1 = Math.min(y0, y2_) - (opt.high || 140) - dist * .15;
+  const dur = opt.dur || Math.max(1100, Math.min(2400, 700 + dist * 2)), t0 = now();
+  const left = x2_ < x0, wing = g.querySelector('.pw');
+  const step = () => {
+    const [x2, y2] = tgt();
+    const k = Math.min(1, (now() - t0) / dur), u = 1 - k;
+    const x = u * u * x0 + 2 * u * k * x1 + k * k * x2, y = u * u * y0 + 2 * u * k * y1 + k * k * y2;
+    const rot = opt.spin ? k * 900 : 0, s = opt.scale || 1.3;
+    g.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot.toFixed(0)}) scale(${(left ? -s : s).toFixed(2)},${s})`);
+    if (wing) wing.setAttribute('transform', `scale(1,${(Math.sin(now() / 55) * .8).toFixed(2)})`);
+    if (k >= 1) { if (onLand) onLand(); return; }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function stars(x, y) {
+  const g = mk('g', {}, fxLayer);
+  g.innerHTML = [0, 1, 2, 3].map(i => `<text x="${(Math.cos(i * 1.6) * 26).toFixed(0)}" y="${(Math.sin(i * 1.6) * 12 - 6).toFixed(0)}" font-size="20" font-weight="800" fill="#e9b93b" stroke="#2b2a26" stroke-width="1" paint-order="stroke" text-anchor="middle">✶</text>`).join('');
+  g.setAttribute('transform', `translate(${x},${y})`);
+  const t0 = now();
+  const spin = () => { const k = (now() - t0) / 1100; if (k >= 1) { g.remove(); return; } g.setAttribute('transform', `translate(${x},${y}) rotate(${(k * 180).toFixed(0)})`); g.setAttribute('opacity', (1 - k * .8).toFixed(2)); requestAnimationFrame(spin); };
+  requestAnimationFrame(spin);
+}
+let reqLock = 0;
+// задача прилетела герою; then — продолжение (обычная реакция на старт)
+function request(id, src, then) {
+  const h = H[id], fin = () => { if (then) then(); };
+  if (!src || LOST) return fin();
+  h.reqFrom = src;
+  if (src === 'clock') return alarm(h, fin);
+  if (now() < reqLock) { setTimeout(() => request(id, src, then), 1500); return; }
+  reqLock = now() + 2600;
+  if (src === 'boss') {
+    const it = NIGHT ? 'podushka' : rnd(['tapok', 'tapok', 'tapok', 'kirpich', 'ogurec', 'kom']);
+    sayAt(BOSS_DOOR[0], BOSS_DOOR[1] - 30, line('boss', NIGHT ? 'night' : 'shout', NIGHT ? REQ.bossNight : REQ.bossShout), 2400);
+    const g = mk('g', {}, fxLayer); g.innerHTML = ITEM_SVG[it];
+    setTimeout(() => arc(g, BOSS_DOOR, () => headXY(h), { spin: true, scale: 1.6 }, () => {
+      const [x, y] = headXY(h); stars(x, y - 10); h.cheer = now() + 900;
+      say(id, line(id, 'hit', Math.random() < .4 ? REQ.item[it] : REQ.hit[id]), 2600);
+      const t0 = now(), y0 = y;   // предмет падает и тает
+      const fall = () => { const k = (now() - t0) / 700; if (k >= 1) { g.remove(); return; } g.setAttribute('transform', `translate(${(x + k * 30).toFixed(0)},${(y0 + k * k * 140).toFixed(0)}) rotate(${(k * 200).toFixed(0)}) scale(1.5)`); g.setAttribute('opacity', (1 - k).toFixed(2)); requestAnimationFrame(fall); };
+      requestAnimationFrame(fall);
+      setTimeout(fin, 2400);
+    }), 700);
+  } else {
+    const L = document.getElementById('mgrlight');
+    if (L) { L.setAttribute('opacity', '.8'); setTimeout(() => L.setAttribute('opacity', '0'), 2200); }
+    sayAt(MGR_DOOR[0], MGR_DOOR[1] - 40, line('mgr', 'send', REQ.mgrSend).replace('{n}', NAME_DAT[id]), 2400);
+    flyPigeon(MGR_DOOR, h, () => { say(id, line(id, 'pigeon', REQ.pigeon[id]), 2600); setTimeout(fin, 2400); });
+  }
+}
+// голубь: летит к голове, сидит, улетает вверх
+function flyPigeon(from, h, onSit, sit = 2600) {
+  const g = mk('g', {}, fxLayer); g.innerHTML = pigeonSVG();
+  const head = () => { const [x, y] = shoulderXY(h); return [x, y - 12]; };
+  arc(g, from, head, { high: 90, scale: 1.2, dur: 1700 }, () => {
+    const wing = g.querySelector('.pw'); if (wing) wing.setAttribute('transform', 'scale(1,.35)');
+    const t0 = now(), hold = () => {   // сидит на голове и едет вместе с героем
+      const [x, y] = head(); const bob = Math.sin(now() / 160) * 2;
+      g.setAttribute('transform', `translate(${x.toFixed(1)},${(y + bob).toFixed(1)}) scale(${h.dir > 0 ? 1.2 : -1.2},1.2)`);
+      if (now() - t0 < sit) return requestAnimationFrame(hold);
+      const [x0, y0] = head(); arc(g, [x0, y0], [x0 + rr(-260, 260), y0 - 420], { high: 40, scale: 1.2, dur: 1400 }, () => g.remove());
+    };
+    requestAnimationFrame(hold);
+    if (onSit) onSit();
+  });
+}
+// будильник над головой
+function alarm(h, fin) {
+  const g = mk('g', {}, fxLayer);
+  g.innerHTML = '<path d="M-14,-14 a7,7 0 0 1 10,-6 M14,-14 a7,7 0 0 0 -10,-6" fill="#c99a3c" stroke="#2b2a26" stroke-width="2"/><circle r="14" fill="#c0563f" stroke="#2b2a26" stroke-width="2.2"/><circle r="10" fill="#fffaf0"/><path d="M0,0 V-7 M0,0 L5,3" stroke="#2b2a26" stroke-width="2" stroke-linecap="round"/><path d="M-9,12 l-4,6 M9,12 l4,6" stroke="#2b2a26" stroke-width="2.2"/>' +
+    '<text x="26" y="-10" font-family="Caveat" font-weight="700" font-size="22" fill="#c0563f" stroke="#fffaf0" stroke-width="3" paint-order="stroke">дзынь!</text>';
+  const t0 = now();
+  const ring = () => {
+    const k = (now() - t0) / 2200; if (k >= 1) { g.remove(); return; }
+    const [x, y] = headXY(h);
+    g.setAttribute('transform', `translate(${(x - 56 * h.dir).toFixed(1)},${(y + 18).toFixed(1)}) rotate(${(Math.sin(now() / 30) * 14).toFixed(1)}) scale(1.4)`);
+    requestAnimationFrame(ring);
+  };
+  requestAnimationFrame(ring);
+  setTimeout(() => say(h.m.id, line(h.m.id, 'clock', REQ.clock), 2400), 500);
+  setTimeout(fin, 2300);
+}
+// свободное время: голубь просто так садится кому-нибудь на голову (раз в 3–6 мин)
+function pigeonGag() {
+  if (!LOST && !NIGHT) {
+    const free = Object.keys(H).filter(id => !H[id].busy && !H[id].walking && !H[id].route.length && !H[id].pose);
+    if (free.length) {
+      const id = rnd(free), h = H[id];
+      const from = [headXY(h)[0] + rnd([-500, 500]), headXY(h)[1] - 380];
+      flyPigeon(from, h, () => {
+        setTimeout(() => say(id, line(id, 'shoo', REQ.shoo[id]), 2600), 400);
+        if (id !== 'kaylee' && !H.kaylee.busy && Math.random() < .5) setTimeout(() => say('kaylee', rnd(SNAP), 2200), 1600);
+      }, 3200);
+    }
+  }
+  setTimeout(pigeonGag, rr(180000, 360000));
+}
+setTimeout(pigeonGag, rr(40000, 90000));
+
 // ---------- ЖИВОЙ режим: статусы из n8n через функцию teplica-status ----------
 const TG = window.Telegram && window.Telegram.WebApp;
 const LIVE = !!(window.TEPLICA_API && TG && TG.initData);
@@ -1226,7 +1424,7 @@ function applyLive(d) {
     const moving = h.walking || h.route.length > 0;
     const newOk = a.lastOk && h.lastOkId !== undefined && a.lastOk.id !== h.lastOkId;
     h.lastOkId = a.lastOk ? a.lastOk.id : null;
-    if (newOk && !moving && !a.lastErr && !a.running.length) { deliver(id, a.lastOk.label, a.lastOk.wf); continue; }
+    if (newOk && !moving && !a.lastErr && !a.running.length) { if (!h.reqFrom) h.reqFrom = srcOf(a.lastOk.wf, a.lastOk.mode); deliver(id, a.lastOk.label, a.lastOk.wf); continue; }
     if (moving) continue;
     const ack = ACKED.has(a.lastErr && a.lastErr.id);
     const fresh = a.lastErr && !ack && Date.now() - Date.parse(a.lastErr.at) < 15 * 60000;
@@ -1246,10 +1444,11 @@ function applyLive(d) {
         const wasFree = !['work', 'over', 'long'].includes(h.state);
         h.busy = true; h.jobs = r.length; setState(h, ns, lab); h.since = st;
         if (wasFree && !firstLive) {
+          const src = srcOf(r[0].wf, r[0].mode, r);
           if (id === 'pedro' && /пост/i.test(lab)) publishPost();
-          if (id === 'petrovich' && ['work', 'over', 'long'].includes(H.stella.state)) delegate();
-          else { say(id, line(id, 'start', SCEN[id].start), 2200); setTimeout(() => say(id, lab, 4200, 'work'), 2400); }
-        }
+          if (id === 'petrovich' && src !== 'mgr' && ['work', 'over', 'long'].includes(H.stella.state)) { h.reqFrom = 'boss'; delegate(); }
+          else request(id, src, () => { say(id, line(id, 'start', SCEN[id].start), 2200); setTimeout(() => say(id, lab, 4200, 'work'), 2400); });
+        } else if (wasFree && firstLive) h.reqFrom = srcOf(r[0].wf, r[0].mode, r);
       }
     } else if (['work', 'over', 'long'].includes(h.state)) { h.busy = false; h.jobs = 0; setState(h, 'idle'); if (!newOk) goTo(h, h.m.home[0], h.m.home[1]); }
   }
@@ -1281,8 +1480,9 @@ if (LIVE) {
   poll(); autoNight();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
 } else {
-  setTimeout(() => startJob('stella', { label: 'Собираю утреннюю сводку', dur: 12000 }), 1500);
-  setTimeout(() => startJob('petrovich', { label: 'Звонит Наталья: что с туей?', dur: 9000 }), 4000);
+  setTimeout(() => request('stella', 'clock', () => startJob('stella', { label: 'Собираю утреннюю сводку', dur: 12000 })), 1500);
+  setTimeout(() => request('petrovich', 'mgr', () => { startJob('petrovich', { label: 'Звонит Наталья: что с туей?', dur: 9000 }); H.petrovich.reqFrom = 'mgr'; }), 4500);
+  setTimeout(() => request('gans', 'boss', () => { startJob('gans', { label: 'Считаю цены конкурентов', dur: 10000 }); H.gans.reqFrom = 'boss'; }), 9000);
   setTimeout(demoTick, 9000);
 }
 
