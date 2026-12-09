@@ -41,7 +41,10 @@
     'z-pi1s0iv4ao-v3.html': { key: 'orders', title: 'Обработка заявки' },
     'zayavka.html': { key: 'orders', title: 'Заявка клиента' },
     'orders.html': { key: 'orders', title: 'Заказы' },
-    'order-new.html': { key: 'orders', title: 'Новый заказ' }
+    'order-new.html': { key: 'orders', title: 'Новый заказ' },
+    // 09.12.2026: прайс только Original LÖWE
+    'n-cf56mb93ut-lowe.html': { key: 'price', title: 'Прайс LÖWE', m: 'n', ownSticky: true },
+    'v-azsei6mqr7-lowe.html': { key: 'price', title: 'Прайс LÖWE', m: 'v', ownSticky: true }
   };
   var page = PAGES[file];
   if (!page) return;
