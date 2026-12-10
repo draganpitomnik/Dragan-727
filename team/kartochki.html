@@ -1,0 +1,75 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Cache-Control" content="no-store"><title>DRAGAN Manager — Карточки оптовикам</title><style>
+/* Карточки оптовикам v1.0 (10.12.2026): без #t — PDF по культурам (WhatsApp / ссылка / открыть); с #t=<токен заказа> — подсказка «этому оптовику подойдут карточки» + печать только сортов заказа. Карточки без логотипа и контактов питомника. */
+:root{--navy:#14283F;--cream:#F5F0E7;--gold:#E4CC9E;--line:#dedad2;--muted:#6b7280}*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}main{max-width:940px;margin:auto;padding:18px 15px 60px}
+.hero{background:var(--navy);color:#fff;border-radius:22px;padding:22px 24px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:750}
+.hero h1{font:600 clamp(24px,5vw,34px)/1.2 Georgia,serif;margin:8px 0 4px}.hero p{color:#d7e0e7;margin:0}.hero a{color:var(--gold)}
+.box{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.hint{border-left:5px solid #2f6b3c}.hint b.big{font-size:17px}
+.k{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.k:first-of-type{border-top:0}
+.k .n{flex:1 1 220px;font-weight:700}.k .n small{display:block;font-weight:500;color:var(--muted)}
+.btn{min-height:42px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--navy);font:700 14px system-ui;padding:0 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn.main{background:var(--navy);color:#fff;border-color:var(--navy)}.btn.wa{background:#2f6b3c;color:#fff;border-color:#2f6b3c}.btn.gold{background:#c69e63;border-color:#c69e63}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
+.c{position:relative;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer}.c img{width:100%;display:block;aspect-ratio:148/210;object-fit:cover}
+.c.on{border-color:#2f6b3c}.c input{position:absolute;top:8px;left:8px;width:22px;height:22px}.c span{display:block;font:600 12px system-ui;padding:6px 8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.note{color:var(--muted);font-size:13px}
+.empty{padding:30px 0;text-align:center;color:var(--muted)}.err{color:#a8322a}
+#print{display:none}
+@media print{@page{size:A5;margin:0}body{background:#fff}main{display:none}#print{display:block}#print img{width:148mm;height:210mm;display:block;page-break-after:always;object-fit:contain}}
+</style><script src="../nav.js" defer></script></head><body><main>
+<section class="hero"><div class="eyebrow">DRAGAN MANAGER</div><h1>🃏 Карточки сортов для оптовиков</h1><p>Карточки А5 без нашего логотипа и телефонов — оптовик ставит свою цену и вешает у товара. <a href="index.html">← в кабинет</a> · <a href="orders.html">заказы</a></p></section>
+<div id="order"></div>
+<section class="box"><b>Целиком по культурам — PDF</b><p class="note">Отправьте оптовику ещё до заказа: «вот с чем поможем продавать». В WhatsApp уйдёт ссылка, файл откроется на телефоне.</p><div id="kult"><div class="empty">Загрузка…</div></div></section>
+</main><div id="print"></div>
+<script>
+(async function () {
+  const BASE = new URL('../', location.href).href, CARDS = BASE + 'cards/';
+  const $ = i => document.getElementById(i);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const wa = (text) => 'https://wa.me/?text=' + encodeURIComponent(text);
+  let D;
+  try { D = await (await fetch(CARDS + 'cards.json', {cache: 'no-cache'})).json(); }
+  catch (e) { $('kult').innerHTML = '<div class="empty err">Не удалось загрузить карточки. Проверьте интернет и обновите страницу.</div>'; return; }
+  const kword = n => n === 1 ? 'карточка' : n >= 2 && n <= 4 ? 'карточки' : 'карточек';
+
+  // 1) PDF по культурам
+  $('kult').innerHTML = D.kultury.map(k => {
+    const url = CARDS + k.pdf;
+    const msg = 'Здравствуйте! Это карточки сортов «' + k.g + '» для вашей точки — без наших контактов, впишите свою цену и повесьте у товара: ' + url;
+    return '<div class="k"><div class="n">' + esc(k.g) + '<small>' + k.n + ' ' + kword(k.n) + ' · PDF ' + (k.kb > 1024 ? (k.kb / 1024).toFixed(1) + ' МБ' : k.kb + ' КБ') + '</small></div>' +
+      '<a class="btn wa" href="' + wa(msg) + '" target="_blank" rel="noopener">WhatsApp</a>' +
+      '<button class="btn" data-copy="' + esc(url) + '">Ссылка</button>' +
+      '<a class="btn" href="' + url + '" target="_blank" rel="noopener">Открыть</a></div>';
+  }).join('');
+  document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b) return; navigator.clipboard.writeText(b.dataset.copy).then(() => { b.textContent = 'Скопировано ✓'; setTimeout(() => b.textContent = 'Ссылка', 1500); }); });
+
+  // 2) Карточки по заказу: #t=<токен>
+  const T = (location.hash.match(/[#&]t=([a-f0-9]{32})/) || [])[1];
+  if (!T) return;
+  const box = $('order'); box.innerHTML = '<div class="box empty">Смотрю заказ…</div>';
+  let d;
+  try {
+    const r = await fetch('https://abudsqoclurrtrtqlkvz.supabase.co/rest/v1/rpc/dg_order_get', {method: 'POST', headers: {'apikey': 'sb_publishable_KD9NLO5_HEtI_g6-Bv6anA_YyFDAbXA', 'Content-Type': 'application/json'}, body: JSON.stringify({t: T})});
+    if (!r.ok) throw r.status; d = await r.json(); if (!d || !d.i) throw 0;
+  } catch (e) { box.innerHTML = '<div class="box empty err">Не удалось загрузить заказ. Проверьте интернет и обновите страницу.</div>'; return; }
+  // состав: согласованный (если есть), иначе заявка; позиции с количеством 0 не берём
+  const rows = (d.ag && d.ag.i ? d.ag.i : d.i).filter(a => (+a[2] || 0) > 0).map(a => String(a[0]));
+  const names = new Set(rows);
+  const found = D.cards.filter(c => c.keys.some(k => names.has(k)));
+  const head = '№' + esc(d.n || '') + (d.c && d.c.fn ? ' · ' + esc(d.c.fn) : '') + (d.c && d.c.ct ? ', ' + esc(d.c.ct) : '');
+  if (!found.length) { box.innerHTML = '<div class="box hint"><b class="big">По заказу ' + head + ' карточек нет</b><p class="note">В заказе нет сортов, на которые сделаны карточки (например, гортензии в С3,6 приходят уже с фото-биркой). Можно отправить PDF по культурам ниже.</p></div>'; return; }
+  const groups = [...new Set(found.map(c => c.g))];
+  box.innerHTML = '<section class="box hint"><b class="big">Этому оптовику подойдут ' + found.length + ' ' + kword(found.length) + '</b>' +
+    '<p class="note">Заказ ' + head + ': из ' + names.size + ' позиций карточки есть для ' + found.length + ' сортов (' + esc(groups.join(', ')) + '). Снимите галочку, если какая-то не нужна.</p>' +
+    '<div class="grid">' + found.map((c, i) => '<label class="c on"><input type="checkbox" checked data-i="' + i + '"><img loading="lazy" src="' + CARDS + c.f + '" alt="' + esc(c.k + ' ' + c.s) + '"><span>' + esc(c.s) + '</span></label>').join('') + '</div>' +
+    '<div class="acts"><button class="btn main" id="pr">🖨 Печать / Сохранить PDF</button><span class="note">В окне печати выберите «Сохранить как PDF» — и отправьте файл клиенту в WhatsApp. Размер листа А5.</span></div></section>';
+  box.addEventListener('change', e => { if (e.target.dataset.i != null) e.target.closest('.c').classList.toggle('on', e.target.checked); });
+  $('pr').onclick = () => {
+    const sel = [...box.querySelectorAll('input[data-i]:checked')].map(x => found[+x.dataset.i]);
+    if (!sel.length) return alert('Отметьте хотя бы одну карточку');
+    $('print').innerHTML = sel.map(c => '<img src="' + CARDS + c.f + '" alt="">').join('');
+    const imgs = [...$('print').images]; Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; }))).then(() => window.print());
+  };
+})();
+</script></body></html>

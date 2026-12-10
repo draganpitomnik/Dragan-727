@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta http-equiv="Cache-Control" content="no-store"><title>DRAGAN Manager — Заявки и заказы</title><style>
-/* DRAGAN Manager · Заказы v2.1 (30.11.2026): поле «Получено, ₸» и «осталось оплатить» (SQL v5). Заказы v2 (28.11.2026): все заявки и заказы из базы, 7 статусов, новый заказ вручную. v1 — заявки с прайса */
+/* DRAGAN Manager · Заказы v2.2 (10.12.2026): у оптовых заказов кнопка «🃏 Карточки оптовику». Заказы v2.1 (30.11.2026): поле «Получено, ₸» и «осталось оплатить» (SQL v5). Заказы v2 (28.11.2026): все заявки и заказы из базы, 7 статусов, новый заказ вручную. v1 — заявки с прайса */
 :root{--navy:#14283F;--cream:#F5F0E7;--gold:#E4CC9E;--line:#dedad2;--muted:#6b7280}*{box-sizing:border-box}
 body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 system-ui,-apple-system,'Segoe UI',sans-serif}main{max-width:940px;margin:auto;padding:18px 15px 60px}
 .hero{background:var(--navy);color:#fff;border-radius:22px;padding:22px 24px}.eyebrow{color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:750}
@@ -71,6 +71,7 @@ body{margin:0;background:var(--cream);color:var(--navy);font:15px/1.5 system-ui,
         '<div class="m"><span class="tag' + (o.kind === 'opt' ? ' opt' : '') + '">' + (o.kind === 'opt' ? 'ОПТ' : 'РОЗНИЦА') + '</span><span class="tag">' + (o.source === 'manual' ? 'ВРУЧНУЮ' : o.source === 'site' ? '🌐 С САЙТА' : 'С ПРАЙСА') + '</span><b>' + esc(o.manager) + '</b> · ' + d + ' · позиций ' + o.n_items + ', штук ' + f(o.qty_total) + (o.phone ? ' · ' + esc(o.phone) : '') + '</div>' +
         '<div class="acts"><a class="main" href="' + BASE + 'z-pi1s0iv4ao-v2.html#t=' + o.token + '" target="_blank" rel="noopener">' + (o.agreed_at ? 'Открыть заказ / лист подбора' : 'Согласовать / лист подбора') + '</a>' +
         '<a href="' + BASE + (o.agreed_at ? 'zakaz.html' : 'zayavka.html') + '#t=' + o.token + '" target="_blank" rel="noopener">Как видит клиент / PDF</a>' +
+        (o.kind === 'opt' ? '<a href="kartochki.html#t=' + o.token + '" target="_blank" rel="noopener">🃏 Карточки оптовику</a>' : '') +
         (wa(o.phone) ? '<a href="https://wa.me/' + wa(o.phone) + '" target="_blank" rel="noopener">WhatsApp клиента</a>' : '') +
         '<select data-t="' + o.token + '" aria-label="Статус">' + Object.keys(ST).map(k => '<option value="' + k + '"' + (k === o.status ? ' selected' : '') + '>' + ST[k] + '</option>').join('') + '</select>' +
         (PP && ['new', 'agreed'].includes(o.status) ? '<label style="display:inline-flex;align-items:center;gap:6px;font:600 14px system-ui;min-height:40px;padding:0 6px;cursor:pointer"><input type="checkbox" data-pp="' + o.token + '"' + (o.postpay ? ' checked' : '') + ' style="width:20px;height:20px"> Постоплата (резерв без предоплаты)</label>' : '') + '</div>' + pay + '</div>';
