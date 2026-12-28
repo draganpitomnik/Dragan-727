@@ -23,7 +23,7 @@ label{display:block;font-size:13px;color:var(--muted)}input,select{width:100%;mi
 <label class="w">Имя или компания *<input id="fn" autocomplete="off" placeholder="Иван Петров / ИП Ромашка"></label>
 <label>Город<input id="ct" autocomplete="off" placeholder="Алматы"></label><label>Телефон<input id="ph" type="tel" inputmode="tel" placeholder="+7 7XX XXX XX XX"></label>
 </div></section>
-<section class="card"><h2>Растения</h2><input id="q" type="search" placeholder="Поиск: малина, Bluecrop, С2…" autocomplete="off"><p class="muted" id="hint">Начните вводить название — или отметьте уже выбранные ниже.</p><div id="res"></div>
+<section class="card"><h2>Растения и инструмент</h2><input id="q" type="search" placeholder="Поиск: малина, Bluecrop, 1.104…" autocomplete="off"><p class="muted" id="hint">Начните вводить название — или отметьте уже выбранные ниже.</p><div id="res"></div>
 <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Позиции нет в прайсе (перекуп, под заказ) — добавить вручную</summary>
 <div class="add" style="margin-top:10px"><label>Растение и сорт<input id="ap"></label><label>Тара<input id="at" placeholder="С2"></label><label>Цена, ₸<input id="ac" type="number" inputmode="numeric"></label><label>Кол-во<input id="aq" type="number" inputmode="numeric" value="1"></label><button type="button" id="ab">Добавить</button></div></details>
 </section>
@@ -48,6 +48,11 @@ label{display:block;font-size:13px;color:var(--muted)}input,select{width:100%;mi
   const k = x => x.p + '|' + x.t;
   const price = x => kind === 'opt' ? (+x.o || 0) : (+x.c || 0);
   try { cat = (await (await fetch('../catalog.json', {cache: 'no-cache'})).json()).items || []; } catch (e) { err('Не загрузился прайс (catalog.json). Обновите страницу.'); }
+  // 28.12.2026: + инструмент Original LÖWE и «свободно N» у него (из остатков; только для своих)
+  try { cat = cat.concat((await (await fetch('../lowe.json', {cache: 'no-cache'})).json()).items || []); } catch (e) {}
+  const FREE = {};
+  try { const r = await client.rpc('dg_stock_free'); (r.data?.r || []).forEach(a => { FREE[a[0] + '|' + a[1]] = (+a[3] || 0) - (+a[4] || 0); }); } catch (e) {}
+  const stk = x => { const n = FREE[x.p + '|' + x.t]; if (!x.a || n === undefined) return ''; return n > 0 ? ' · <b style="color:' + (x.w ? '#8a6d1f' : '#2f6b3c') + '">свободно ' + n + (x.w ? ', 🚚 в пути' : '') + '</b>' : ' · <b style="color:#a8322a">' + (x.z ? 'под заказ' : 'нет свободных') + '</b>'; };
   function lines() {
     const l = [];
     cat.forEach(x => { const q = Q[k(x)] || 0; if (q) l.push([x.p, x.t, q, price(x)]); });
@@ -55,7 +60,7 @@ label{display:block;font-size:13px;color:var(--muted)}input,select{width:100%;mi
     return l;
   }
   function row(x, q, pr, id) {
-    return '<div class="it' + (q ? ' on' : '') + '" data-id="' + esc(id) + '"><div>' + esc(x.p) + ' <small>' + esc(x.t) + ' · ' + (pr ? f(pr) + ' ₸' : '<b style="color:#a8322a">нет ' + (kind === 'opt' ? 'оптовой ' : '') + 'цены</b>') + '</small></div>' +
+    return '<div class="it' + (q ? ' on' : '') + '" data-id="' + esc(id) + '"><div>' + esc(x.p) + ' <small>' + esc(x.t) + ' · ' + (pr ? f(pr) + ' ₸' : '<b style="color:#a8322a">нет ' + (kind === 'opt' ? 'оптовой ' : '') + 'цены</b>') + stk(x) + '</small></div>' +
       '<div class="q"><button type="button" data-d="-1">−</button><input type="number" inputmode="numeric" min="0" value="' + (q || '') + '"><button type="button" data-d="1">+</button></div></div>';
   }
   function search() {

@@ -86,8 +86,36 @@ var KP_CFG = {
   function setCat(items) {
     cat = items.map(function (x) { return {p: String(x.p).trim(), t: tp(x.t), c: +x.c || 0, z: x.z || 0}; });
     byKey = {}; cat.forEach(function (x) { byKey[ck(x.p, x.t)] = x; byKey[(x.p + " · " + x.t).toLowerCase()] = x; });
-    $("dl").innerHTML = cat.map(function (x) { return '<option value="' + esc(x.p + " · " + x.t) + '">' + esc(f(x.c) + " ₸" + (x.z ? " · под заказ" : "")) + "</option>"; }).join("");
+    $("dl").innerHTML = cat.map(function (x) { return '<option value="' + esc(x.p + " · " + x.t) + '">' + esc(f(x.c) + " ₸" + (x.z ? " · под заказ" : "") + stk(x, 1)) + "</option>"; }).join("");
   }
+  // 28.12.2026: остатки LÖWE — видит только вошедший в кабинет; в печать и клиенту не попадает
+  var FREE = {};
+  function stk(x, short) {
+    var n = FREE[x.p + "|" + x.t]; if (n === undefined || !isTool(x.p)) return "";
+    var l = (LOWE || []).filter(function (y) { return y.p === x.p; })[0] || {};
+    if (n > 0) return (short ? " · " : "") + "свободно " + n + (l.w ? ", в пути" : "");
+    return short && l.z ? "" : (short ? " · " : "") + (l.z ? "под заказ" : "нет свободных");
+  }
+  function loadFree() {
+    var tk = ""; try { var s = JSON.parse(localStorage.getItem("sb-abudsqoclurrtrtqlkvz-auth-token")); if (s && s.access_token && (!s.expires_at || s.expires_at * 1000 > Date.now() + 60000)) tk = s.access_token; } catch (e) {}
+    if (!tk) return Promise.resolve();
+    return fetch("https://abudsqoclurrtrtqlkvz.supabase.co/rest/v1/rpc/dg_stock_free", {method: "POST",
+      headers: {"apikey": "sb_publishable_KD9NLO5_HEtI_g6-Bv6anA_YyFDAbXA", "Authorization": "Bearer " + tk, "Content-Type": "application/json"}, body: "{}"})
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { ((d && d.r) || []).forEach(function (r) { FREE[r[0] + "|" + r[1]] = (+r[3] || 0) - (+r[4] || 0); }); })
+      .catch(function () {});
+  }
+  function stockNotes() {
+    [].forEach.call(document.querySelectorAll("#rows .it"), function (el) {
+      var r = D.rows[+el.getAttribute("data-i")], o = el.querySelector(".stkn"), t = r && r.n ? stk({p: r.n, t: r.t}) : "", n = r ? FREE[r.n + "|" + r.t] : 0;
+      if (!t) { if (o) o.remove(); return; }
+      if (!o) { o = document.createElement("div"); o.className = "stkn"; el.appendChild(o); }
+      var lack = num(r.q) > Math.max(0, n);
+      o.style.color = lack ? "#a8322a" : "#2f6b3c";
+      o.textContent = "📦 Только для вас: " + t + (lack && n > 0 ? " — в КП больше" : "");
+    });
+  }
+  (function () { var st = document.createElement("style"); st.textContent = ".stkn{grid-column:1/-1;flex-basis:100%;font:600 12px system-ui;padding:2px 0 4px}@media print{.stkn{display:none!important}}"; document.head.appendChild(st); })();
   // 30.11.2026: что кончилось (свободно минус обещано <= 0) — в прайсе не показываем. Список — из базы кабинета, без цифр.
   // Нет связи с базой за 4 с — показываем прайс целиком, как раньше.
   function soldout() {
@@ -105,6 +133,7 @@ var KP_CFG = {
     Promise.all([fetch("catalog.json", {cache: "no-cache"}).then(function (r) { return r.json(); }), soldout(), lw]).then(function (a) {
       var d = a[0], so = a[1]; LOWE = a[2];
       setCat((d.items || []).filter(function (x) { return !so[x.p + "|" + x.t]; }).concat(LOWE));
+      loadFree().then(function () { if (cat.length) setCat(cat); stockNotes(); });
       if (!KP_CFG.SHEET_CSV) return;
       fetch(KP_CFG.SHEET_CSV).then(function (r) { if (!r.ok) throw 0; return r.text(); }).then(function (t) {
         var out = [];
@@ -180,6 +209,7 @@ var KP_CFG = {
     var mix = kind();
     $("cnt").textContent = pos ? "Позиций: " + pos + " · " + (mix === "plant" ? "растений: " : "всего: ") + f(pcs) + " шт" : "Добавьте позиции — сумма посчитается сама";
     autoText(mix);
+    stockNotes();
     if (window.dgLowePage) window.dgLowePage(D.rows.filter(function (r) { return num(r.q) > 0; }).map(function (r) { return r.n; }));
     $("sum").innerHTML = f(sum) + "<i>теңге</i>";
     $("wd").textContent = sum > 0 ? "Сумма прописью: " + words(sum) + " теңге 00 тиын" : "";

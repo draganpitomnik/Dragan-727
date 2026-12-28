@@ -57,6 +57,8 @@
   // v2.3 (30.11.2026): остатки при согласовании — «подтверждение по исключениям».
   // Свободно = лист «Остатки» (обновляется раз в 5 мин) минус чужие «обещано, ждёт оплаты»; свой уже согласованный заказ не вычитаем.
   var STK = null, OWN = {};
+  // 28.12.2026: LÖWE — что ещё едет (w в lowe.json)
+  var WAY = {}, ZAK = {}, LW = fetch("lowe.json", {cache: "no-cache"}).then(function (r) { return r.json(); }).then(function (d) { var a = d.items || []; a.forEach(function (x) { if (x.w) WAY[x.p + "|" + x.t] = 1; if (x.z) ZAK[x.p + "|" + x.t] = 1; }); return a; }).catch(function () { return []; });
   function nk(p, t) { return (p + "|" + t).toLowerCase().replace(/[«»"'\s]/g, "").replace(/ё/g, "е").replace(/c/g, "с").replace(/p/g, "р").replace(/\./g, ","); }
   function avail(x) { if (!STK) return null; var s = STK.m[nk(x.p, x.t)]; if (!s) return undefined; return s[0] - s[1] + (OWN[nk(x.p, x.t)] || 0); }
   function short(x) { var a = avail(x); return x.q > 0 && a != null && x.q > a; }
@@ -64,18 +66,20 @@
     var a = avail(x);
     if (a === null || x.q === 0) return "";
     if (a === undefined) return '<br><small style="color:#8a6d1f">❔ нет в листе «Остатки» — проверьте название</small>';
+    if (x.q > a && a <= 0 && ZAK[x.p + "|" + x.t]) return '<br><small style="color:#a8322a;font-weight:700">⏳ под заказ — свободных нет, срок уточните у Романа</small>';
     if (x.q > a) return '<br><small style="color:#a8322a;font-weight:700">⚠ не хватает ' + (x.q - Math.max(0, a)) + ' шт (свободно ' + Math.max(0, a) + ')</small>' +
       (a > 0 ? ' <button type="button" data-set="' + a + '" style="min-height:30px;border:1px solid #a8322a;background:#fff;color:#a8322a;border-radius:6px;font:600 13px system-ui;padding:0 8px;cursor:pointer">Поставить ' + a + '</button>' : ' <small style="color:#a8322a">— уберите позицию или предложите замену</small>');
+    if (WAY[x.p + "|" + x.t]) return '<br><small style="color:#8a6d1f;font-weight:700">🚚 в пути (свободно ' + a + ' шт) — дату выдачи не обещайте</small>';
     return '<br><small style="color:#2f6b3c">✓ есть (свободно ' + a + ' шт)</small>';
   }
   function stockSum() {
     var e = $("stk");
     if (!e) { e = document.createElement("div"); e.id = "stk"; e.style.cssText = "margin:10px 0 0;padding:10px 12px;border-radius:10px;font:600 14px system-ui"; $("rows").parentNode.insertBefore(e, $("rows")); }
     if (!STK) { e.style.display = "none"; return; }
-    var bad = L.filter(short).length, unk = L.filter(function (x) { return x.q > 0 && avail(x) === undefined; }).length;
+    var bad = L.filter(short).length, unk = L.filter(function (x) { return x.q > 0 && avail(x) === undefined; }).length, way = L.filter(function (x) { return x.q > 0 && WAY[x.p + "|" + x.t]; }).length;
     e.style.display = "";
     e.style.background = bad ? "#fbeceb" : "#e3eee5"; e.style.color = bad ? "#a8322a" : "#2f6b3c";
-    e.textContent = (bad ? "⚠ Не хватает по " + bad + " поз. — исправьте красные строки, остальное есть." : "✓ Всё есть на складе — можно подтверждать.") +
+    e.textContent = (bad ? "⚠ Не хватает по " + bad + " поз. — исправьте красные строки, остальное есть." : way ? "🚚 Количества хватает, но " + way + " поз. LÖWE ещё в пути — дату выдачи не обещайте." : "✓ Всё есть на складе — можно подтверждать.") +
       (unk ? " Не нашла в остатках: " + unk + " поз." : "") + " Остатки на " + (STK.u || "—") + ".";
   }
   function loadStock() {
@@ -87,7 +91,7 @@
         if (!d || !d.r || !d.r.length) return;
         var m = {}; d.r.forEach(function (r) { m[nk(r[0], r[1])] = [+r[3] || 0, +r[4] || 0]; });
         STK = {m: m, u: d.u};
-        render();
+        LW.then(render);
       }).catch(function () {});
   }
   function calc() {
@@ -284,9 +288,9 @@
       '<button type="button" id="adb" class="btn" style="min-height:44px">Добавить</button></div><datalist id="adl"></datalist><p id="adm" style="margin:6px 0 0;font-size:13px;color:#6b7280"></p>';
     $("rows").parentNode.insertBefore(box, $("rows").nextSibling);
     var CAT = {}, msg = function (t, c) { $("adm").textContent = t; $("adm").style.color = c || "#6b7280"; };
-    fetch("catalog.json", {cache: "no-cache"}).then(function (r) { return r.json(); }).then(function (d) {
+    Promise.all([fetch("catalog.json", {cache: "no-cache"}).then(function (r) { return r.json(); }), LW]).then(function (z) {
       var opts = [];
-      (d.items || []).forEach(function (x) { var pr = isOpt() ? +x.o : +x.c; if (!(pr > 0)) return; var lab = x.p + " · " + x.t + " — " + f(pr) + " ₸"; CAT[lab] = {p: x.p, t: x.t, b: pr}; opts.push('<option value="' + esc(lab) + '">'); });
+      (z[0].items || []).concat(z[1]).forEach(function (x) { var pr = isOpt() ? +x.o : +x.c; if (!(pr > 0)) return; var lab = x.p + " · " + x.t + " — " + f(pr) + " ₸"; CAT[lab] = {p: x.p, t: x.t, b: pr}; opts.push('<option value="' + esc(lab) + '">'); });
       $("adl").innerHTML = opts.join(""); msg("Прайс: " + (isOpt() ? "оптовый" : "розничный") + ", " + opts.length + " позиций. Выберите из списка подсказок.");
     }).catch(function () { msg("Не загрузился прайс — обновите страницу.", "#a8322a"); });
     $("adb").onclick = function () {
