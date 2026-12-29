@@ -2,12 +2,15 @@
    Данные клиентов в GitHub не хранятся: заявка приходит в ссылке после #, реестр — в Supabase (RLS). */
 (function () {
   'use strict';
-  var TPL = window.DG_TPL, SET = window.DG_SETTINGS, B = window.DG_DOCX;
+  // Вид договора: plants — саженцы, tools — инструмент. У каждого свой список позиций; у старых договоров вида нет = саженцы.
+  var TPLS = { plants: window.DG_TPL, tools: window.DG_TPL_TOOLS }, kind = 'plants';
+  function tplOf(k) { return TPLS[k === 'tools' ? 'tools' : 'plants']; }
+  var TPL = TPLS.plants, SET = window.DG_SETTINGS, B = window.DG_DOCX;
   var $ = function (id) { return document.getElementById(id); };
   var URL_ = 'https://abudsqoclurrtrtqlkvz.supabase.co';
   var KEY = 'sb_publishable_KD9NLO5_HEtI_g6-Bv6anA_YyFDAbXA';
   var identities = { 'natalia.pitomnik@gmail.com': 'Наталья', 'vasilina.pitomnik@gmail.com': 'Василина' };
-  var client = null, me = null, order = null, items = [], seller = 'too';
+  var client = null, me = null, order = null, lists = { plants: [], tools: [] }, items = lists.plants, seller = 'too';
 
   // ---------- даты ----------
   function todayISO() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Almaty' }).format(new Date()); }
@@ -45,22 +48,50 @@
   function loadOrder(o) {
     if (!o || !o.i || !o.i.length) return false;
     order = o; order.c = order.c || {};
-    items = o.i.map(function (a) { return { p: String(a[0]), t: String(a[1] || ''), q: Math.max(0, parseInt(a[2], 10) || 0), c: Math.max(0, Math.round(+a[3]) || 0), size: '' }; })
+    var all = o.i.map(function (a) { return { p: String(a[0]), t: String(a[1] || ''), q: Math.max(0, parseInt(a[2], 10) || 0), c: Math.max(0, Math.round(+a[3]) || 0), size: '' }; })
       .filter(function (x) { return x.q > 0; });
+    lists.plants = all.filter(function (x) { return !isTool(x.p); });
+    lists.tools = all.filter(function (x) { return isTool(x.p); });
+    fillArticles(); setKind(lists.plants.length || !lists.tools.length ? 'plants' : 'tools');
+    var mixed = lists.plants.length && lists.tools.length;
     $('order-box').classList.remove('hidden'); $('order-paste').classList.add('hidden');
     $('pos-sub').textContent = 'Позиции подставлены из заявки. Если клиент что-то добавил — допишите из прайса ниже.';
     $('order-box').innerHTML = '<b>Заявка №' + esc(o.n) + '</b>' + (o.d ? ' от ' + esc(o.d) : '') + (o.m ? ' · менеджер ' + esc(o.m) : '') +
-      '<br>Заказчик: ' + esc(o.c.fn || '—') + ' · ' + esc(o.c.ct || '—') + ' · ' + esc(o.c.ph || '—') + '<br>Позиций: ' + items.length;
+      '<br>Заказчик: ' + esc(o.c.fn || '—') + ' · ' + esc(o.c.ct || '—') + ' · ' + esc(o.c.ph || '—') + '<br>Позиций: ' + all.length +
+      (mixed ? '<br><b>В заявке и растения (' + lists.plants.length + '), и инструмент (' + lists.tools.length + ') — это два договора.</b> Оформите один, затем переключите «Что продаём» и оформите второй: реквизиты покупателя сохранятся.' : '');
     if (o.c.ph && !v('b-phone')) $('b-phone').value = o.c.ph;
     if (o.c.ct && !v('c-dest')) $('c-dest').value = o.c.ct;
     renderItems(); return true;
+  }
+  function isTool(p) { return /L[ÖO]WE|секатор|сучкорез/i.test(p) || lowe.some(function (x) { return x.p === p; }); }
+  // В заявках у инструмента вместо тары стоит «шт» — подставляем артикул из прайса
+  function fillArticles() {
+    lists.tools.forEach(function (x) {
+      if (x.t && x.t !== 'шт') return;
+      var hit = lowe.filter(function (y) { return y.p === x.p; })[0]; x.t = hit ? String(hit.a || '') : '';
+    });
+  }
+  function setKind(k) {
+    kind = k; items = lists[k]; TPL = tplOf(k); var t = k === 'tools';
+    document.querySelectorAll('[data-kind]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-kind') === k)); });
+    document.querySelectorAll('.only-plants').forEach(function (e) { e.classList.toggle('hidden', t); });
+    document.querySelectorAll('.only-tools').forEach(function (e) { e.classList.toggle('hidden', !t); });
+    $('add-name-t').textContent = t ? 'Инструмент, запчасть' : 'Растение'; $('add-name').placeholder = t ? 'Секатор…' : 'Голубика…';
+    $('add-t-t').textContent = $('th-t').textContent = t ? 'Артикул' : 'Тара'; $('add-t').placeholder = t ? '1.107' : 'C3';
+    var pack = $('c-pack'), old = pack.value;
+    if (t !== !!pack.querySelector('[value=factory]')) {
+      pack.innerHTML = t ? '<option value="factory">Заводская упаковка</option><option value="boxes">Коробки</option>'
+        : '<option value="boxes">Коробки</option><option value="containers">Контейнеры</option><option value="mixed">Коробки и контейнеры</option><option value="none">Без упаковки (навалом)</option>';
+      if (TPL.packaging[old] && !t) pack.value = old;
+    }
+    $('tpl-ver').textContent = TPL.version; renderCatalog(); renderItems();
   }
   function renderItems() {
     var s = TPL.sellers[seller];
     $('vat-note').textContent = s.vat ? 'с НДС 16%' : '— для ИП НДС не выделяется';
     if (!items.length) { $('items').innerHTML = '<tr><td colspan="8" style="color:var(--muted)">Позиций пока нет — добавьте в шаге 1</td></tr>'; $('totals').innerHTML = ''; return; }
     $('items').innerHTML = items.map(function (x, i) {
-      return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.p) + '</td><td class="hm">' + esc(x.t) + '</td><td><input data-i="' + i + '" data-f="size" value="' + esc(x.size) + '" placeholder="40–60 см" style="width:100px"></td>' +
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.p) + '</td><td class="hm">' + esc(x.t) + '</td><td class="' + (kind === 'tools' ? 'hidden' : '') + '"><input data-i="' + i + '" data-f="size" value="' + esc(x.size) + '" placeholder="40–60 см" style="width:100px"></td>' +
         '<td class="r"><input data-i="' + i + '" data-f="q" type="number" min="1" value="' + x.q + '" style="width:70px;text-align:right"></td>' +
         '<td class="r"><input data-i="' + i + '" data-f="c" type="number" min="0" value="' + x.c + '" style="width:90px;text-align:right"></td>' +
         '<td class="r" data-sum="' + i + '">' + B.money(x.q * x.c) + '</td><td><button class="del" type="button" data-del="' + i + '" title="Удалить строку" aria-label="Удалить">×</button></td></tr>';
@@ -75,18 +106,24 @@
   }
 
   // ---------- прайс для ручного добавления (тот же catalog.json, что у прайсов) ----------
-  var catalog = [];
+  var catalog = [], plantsCat = [], lowe = [];
   function tp(t) { return String(t || '').trim().replace(/^С/, 'C').replace(/^Р/, 'P'); }
-  function catLabel(x) { return x.p + ' · ' + tp(x.t) + ' · ' + B.money(x.c) + ' ₸'; }
+  function catLabel(x) { return x.p + ' · ' + (kind === 'tools' ? 'арт. ' + x.a : tp(x.t)) + ' · ' + B.money(x.c) + ' ₸' + (kind === 'tools' ? (x.z ? ' · под заказ' : x.w ? ' · в пути' : '') : ''); }
+  function renderCatalog() {
+    catalog = kind === 'tools' ? lowe : plantsCat;
+    $('catalog-list').innerHTML = catalog.map(function (x) { return '<option value="' + esc(catLabel(x)) + '">'; }).join('');
+  }
   function loadCatalog() {
     fetch('../catalog.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
-      catalog = (d.items || []).filter(function (x) { return x.p && x.c > 0; });
-      $('catalog-list').innerHTML = catalog.map(function (x) { return '<option value="' + esc(catLabel(x)) + '">'; }).join('');
+      plantsCat = (d.items || []).filter(function (x) { return x.p && x.c > 0; }); renderCatalog();
     }).catch(function () { $('pos-sub').textContent = 'Прайс не загрузился — позиции можно вписать вручную (название, тара, цена).'; });
+    fetch('../lowe.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
+      lowe = (d.items || []).filter(function (x) { return x.p && x.c > 0; }); fillArticles(); renderCatalog(); if (kind === 'tools') renderItems();
+    }).catch(function () { if (kind === 'tools') $('pos-sub').textContent = 'Прайс инструмента не загрузился — позиции можно вписать вручную (название, артикул, цена).'; });
   }
   function pickCatalog() {
     var val = v('add-name'), hit = catalog.filter(function (x) { return catLabel(x) === val; })[0];
-    if (hit) { $('add-name').value = hit.p; $('add-t').value = tp(hit.t); $('add-c').value = hit.c; $('add-q').focus(); }
+    if (hit) { $('add-name').value = hit.p; $('add-t').value = kind === 'tools' ? hit.a : tp(hit.t); $('add-c').value = hit.c; $('add-q').focus(); }
   }
   function addItem() {
     var p = v('add-name'), c = Math.round(+v('add-c')), q = parseInt(v('add-q'), 10);
@@ -152,6 +189,7 @@
     if ($('c-method').value === 'pickup') { var pk = parseInt(v('c-pick'), 10) || 3; rows.push(['Алып кету мерзімі / Срок выборки', 'дайындық туралы хабарламадан кейін ' + pk + ' күнтізбелік күн / ' + pk + ' календарных дней после уведомления о готовности']); }
     rows.push(['Қаптама / Упаковка', P.kz + ' / ' + P.ru]);
     rows.push(['Жеткізу құны / Стоимость доставки', dcost]);
+    if (kind === 'tools') { var RT = TPL.returns[$('c-return').value]; rows.push(['Тиісті сападағы Тауарды айырбастау және қайтару / Обмен и возврат Товара надлежащего качества', RT.kz + ' / ' + RT.ru]); }
     var spr = v('c-sp-ru'), spk = v('c-sp-kz');
     rows.push(['Ерекше коммерциялық талаптар / Особые коммерческие условия', spr || spk ? (spk || '[ ]') + ' / ' + (spr || '[ ]') : 'жоқ / нет']);
     return { rows: rows, term: term, pct: pct, total: t.sum };
@@ -159,8 +197,8 @@
 
   function collect(draft) {
     var b = buyer(), c = conds();
-    return { seller: seller, draft: draft, buyer: b, items: items.map(function (x) { return { p: x.p, t: x.t, q: x.q, c: x.c, size: x.size }; }),
-      conds: c.rows, term: c.term, total: c.total, sellerContacts: SET.sellerContacts, ipTalon: SET.ipTalon,
+    return { kind: kind, seller: seller, draft: draft, buyer: b, items: items.map(function (x) { return { p: x.p, t: x.t, q: x.q, c: x.c, size: x.size }; }),
+      conds: c.rows, term: c.term, total: c.total, sellerContacts: kind === 'tools' ? SET.toolsContacts : SET.sellerContacts, ipTalon: SET.ipTalon,
       order: order ? { n: order.n, d: order.d, m: order.m, c: order.c } : null, inputs: snapshotInputs() };
   }
   function snapshotInputs() { var o = {}; document.querySelectorAll('#view-new input[id],#view-new select[id],#view-new textarea[id]').forEach(function (e) { if (e.id !== 'order-link') o[e.id] = e.value; }); return o; }
@@ -216,7 +254,7 @@
     var errs = validate();
     if (errs.length) { msg('msg-new', 'Не хватает данных: ' + errs.join('; ') + '.', 'err'); return; }
     var d = collect(false);
-    if (!confirm('Зарегистрировать договор ' + (seller === 'too' ? 'ТОО' : 'ИП') + ' с «' + d.buyer.nameRu + '» на ' + B.money(d.total) + ' ₸?\nНомер присваивается навсегда, изменить договор после этого нельзя.')) return;
+    if (!confirm('Зарегистрировать договор на ' + (kind === 'tools' ? 'ИНСТРУМЕНТ' : 'САЖЕНЦЫ') + ' от ' + (seller === 'too' ? 'ТОО' : 'ИП') + ' с «' + d.buyer.nameRu + '» на ' + B.money(d.total) + ' ₸?\nНомер присваивается навсегда, изменить договор после этого нельзя.')) return;
     $('btn-register').disabled = true; msg('msg-new', 'Регистрируем…', 'info');
     client.rpc('dg_register_contract', { p_seller: seller, p_template_version: TPL.version, p_order_no: v('order-id') || (order ? String(order.n || '') : null),
       p_buyer_name: d.buyer.nameRu, p_total: d.total, p_payload: d })
@@ -257,7 +295,7 @@
       var docs = (regDocs[c.id] || []).map(function (d) { return '<a href="#" data-doc="' + d.id + '">' + esc(d.number) + '</a> (' + ru(d.doc_date) + ')'; }).join(', ');
       var live = c.status === 'registered';
       return '<div class="reg" data-id="' + c.id + '"><div><span class="num">' + esc(c.number) + '</span><span class="st ' + c.status + '">' + STATUS[c.status] + '</span>' +
-        '<div class="meta">' + ru(c.contract_date) + ' · ' + esc(c.buyer_name) + ' · ' + B.money(c.total) + ' ₸' + (c.order_no ? ' · заявка №' + esc(c.order_no) : '') + (c.template_version !== TPL.version ? ' · текст ред. ' + esc(c.template_version) : '') + (c.status_note ? ' · ' + esc(c.status_note) : '') + '</div>' +
+        '<div class="meta">' + ru(c.contract_date) + ' · ' + esc(c.buyer_name) + ' · ' + B.money(c.total) + ' ₸' + (c.order_no ? ' · заявка №' + esc(c.order_no) : '') + (c.payload.kind === 'tools' ? ' · инструмент' : '') + (c.template_version !== tplOf(c.payload.kind).version ? ' · текст ред. ' + esc(c.template_version) : '') + (c.status_note ? ' · ' + esc(c.status_note) : '') + '</div>' +
         (docs ? '<div class="docs">Документы: ' + docs + '</div>' : '') + '<div class="sub-form hidden"></div></div>' +
         '<div class="acts"><button class="btn small alt" data-act="docx">DOCX</button>' + (live ? '<button class="btn small alt" data-act="ds">Перенос срока</button><button class="btn small alt" data-act="cancel">Отмена заказа</button><button class="btn small alt" data-act="annul">Аннулировать</button>' : '') + '</div></div>';
     }).join('');
@@ -270,8 +308,9 @@
     var btn = e.target.closest('[data-act]'); if (!btn) return;
     var box = btn.closest('.reg'), c = regRows.filter(function (x) { return x.id === box.getAttribute('data-id'); })[0], act = btn.getAttribute('data-act');
     if (act === 'docx') {
-      if (c.template_version !== TPL.version) alert('Договор зарегистрирован по тексту ред. ' + c.template_version + ', сейчас действует ред. ' + TPL.version + '. Файл соберётся по текущему тексту — для подписи используйте ранее скачанный экземпляр.');
-      return download(B.buildContract(TPL, contractData(c)), 'Договор_' + c.number);
+      var T1 = tplOf(c.payload.kind);
+      if (c.template_version !== T1.version) alert('Договор зарегистрирован по тексту ред. ' + c.template_version + ', сейчас действует ред. ' + T1.version + '. Файл соберётся по текущему тексту — для подписи используйте ранее скачанный экземпляр.');
+      return download(B.buildContract(T1, contractData(c)), 'Договор_' + c.number);
     }
     if (act === 'annul') {
       var why = prompt('Аннулировать ' + c.number + '? Только для ошибочной регистрации (договор не подписан). Номер останется занятым.\nПричина:');
@@ -293,7 +332,7 @@
   }
   function dsForm(c) {
     return '<b>Допсоглашение о переносе срока</b><div class="grid" style="margin-top:8px">' +
-      '<label>Причина<select name="reason"><option value="weather">Погода</option><option value="plants">Состояние растений</option><option value="buyer">Просьба покупателя</option></select></label>' +
+      '<label>Причина<select name="reason">' + (c.payload.kind === 'tools' ? '<option value="supply">Задержка поставки</option>' : '<option value="weather">Погода</option><option value="plants">Состояние растений</option>') + '<option value="buyer">Просьба покупателя</option></select></label>' +
       '<label>Дата уведомления / обращения<input type="date" name="notice" value="' + todayISO() + '"></label>' +
       '<label>Новый срок: с<input type="date" name="from"></label><label>по <small>(если период)</small><input type="date" name="to"></label>' +
       '<label class="full">Позиции <small>(пусто — все позиции; иначе номера строк спецификации: 1, 3, 5)</small><input name="pos"></label></div>' +
@@ -312,7 +351,7 @@
   function fv(f, n) { var e = f.querySelector('[name=' + n + ']'); return e ? (e.value || '').trim() : ''; }
 
   function submitDs(c, f) {
-    var R = TPL.dsReasons[fv(f, 'reason')], from = fv(f, 'from'), to = fv(f, 'to'), notice = fv(f, 'notice'), pos = fv(f, 'pos');
+    var R = tplOf(c.payload.kind).dsReasons[fv(f, 'reason')], from = fv(f, 'from'), to = fv(f, 'to'), notice = fv(f, 'notice'), pos = fv(f, 'pos');
     if (!from) { alert('Укажите новый срок.'); return; }
     var nt = ru(from) + (to && to !== from ? '–' + ru(to) : ''), buyerReq = fv(f, 'reason') === 'buyer';
     var vars = { SPEC_NO: '1', REASON_KZ: R.kz, REASON_RU: R.ru,
@@ -321,7 +360,7 @@
       SCOPE_KZ: pos ? 'Спецификацияның ' + pos + ' позициялары бойынша' : 'барлық позициялар бойынша', SCOPE_RU: pos ? 'по позициям Спецификации ' + pos : 'по всем позициям',
       NEW_TERM: nt, OLD_TERM: c.payload.term || '[ ]' };
     regDoc(c, 'ds', { vars: vars, reason: fv(f, 'reason'), notice: notice, newTerm: nt, positions: pos }, function (row) {
-      return B.buildDs(TPL, contractData(c), { number: row.number, date: ru(row.doc_date), vars: vars });
+      return B.buildDs(tplOf(c.payload.kind), contractData(c), { number: row.number, date: ru(row.doc_date), vars: vars });
     });
   }
   function submitCancel(c, f) {
@@ -334,7 +373,7 @@
       PAID: B.money(paid, 2), DELIVERED: B.money(del, 2), REFUND: B.money(refund, 2), REFUND_DATE: ru(rdate),
       BANK: b.bank + ', ЖСК/ИИК ' + b.iik + ', БСК/БИК ' + b.bik };
     regDoc(c, 'cancel', { vars: vars, scope: scope, positions: pos, notice: notice, paid: paid, delivered: del, refund: refund, refundDate: rdate }, function (row) {
-      return B.buildCancel(TPL, contractData(c), { number: row.number, date: ru(row.doc_date), vars: vars });
+      return B.buildCancel(tplOf(c.payload.kind), contractData(c), { number: row.number, date: ru(row.doc_date), vars: vars });
     });
   }
   function regDoc(c, kind, payload, build) {
@@ -348,7 +387,8 @@
     regRows.forEach(function (x) { (regDocs[x.id] || []).forEach(function (y) { if (y.id === id) { c = x; d = y; } }); });
     if (!d) return;
     var o = { number: d.number, date: ru(d.doc_date), vars: d.payload.vars };
-    download(d.kind === 'ds' ? B.buildDs(TPL, contractData(c), o) : B.buildCancel(TPL, contractData(c), o), d.number);
+    var T2 = tplOf(c.payload.kind);
+    download(d.kind === 'ds' ? B.buildDs(T2, contractData(c), o) : B.buildCancel(T2, contractData(c), o), d.number);
   }
 
   // ---------- вход: тот же Supabase, что у кабинета ----------
@@ -370,6 +410,7 @@
 
   // ---------- события ----------
   document.querySelectorAll('[data-seller]').forEach(function (b) { b.onclick = function () { setSeller(b.getAttribute('data-seller')); }; });
+  document.querySelectorAll('[data-kind]').forEach(function (b) { b.onclick = function () { setKind(b.getAttribute('data-kind')); }; });
   ['b-form', 'c-method', 'c-dcost', 'b-basis'].forEach(function (id) { $(id).addEventListener('change', toggles); });
   $('b-form').addEventListener('change', function () {
     var f = $('b-form').value;
@@ -394,5 +435,5 @@
   $('tab-reg').onclick = function () { $('view-reg').classList.remove('hidden'); $('view-new').classList.add('hidden'); $('tab-reg').setAttribute('aria-pressed', 'true'); $('tab-new').setAttribute('aria-pressed', 'false'); if (client) loadRegistry(); };
   $('reg-list').addEventListener('click', regClick);
   $('c-from').value = todayISO();
-  toggles(); setSeller('too'); loadOrder(decodeOrder(location.hash)); loadCatalog(); start();
+  toggles(); setKind('plants'); setSeller('too'); loadOrder(decodeOrder(location.hash)); loadCatalog(); start();
 })();

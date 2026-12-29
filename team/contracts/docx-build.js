@@ -120,16 +120,18 @@
     var d = lib(), s = tpl.sellers[data.seller], tt = totals(data.items, s);
     var w = [400, 2900, 1450, 1200, 650, 700, 1550, 1616];
     var hd = ['№', 'Өсімдік атауы және сорты / Наименование растения и сорт', 'Тамыр жүйесі, контейнер / Корневая система, контейнер', 'Өлшемі / Размер', 'Өлш. бірл. / Ед.', 'Саны / Кол-во', 'Бағасы, теңге / Цена, теңге', 'Сомасы, теңге / Сумма, теңге'];
+    var sp = tpl.spec, right = 5; // у инструмента свои колонки (template-tools.js)
+    if (sp) { w = sp.widths; hd = sp.head; right = sp.right; }
     var row = function (cells, o) {
       o = o || {};
       return new d.TableRow({ cantSplit: true, tableHeader: o.head, children: cells.map(function (c, i) {
-        return C(P(String(c), { size: 16, bold: o.bold, align: i >= 5 ? d.AlignmentType.RIGHT : d.AlignmentType.LEFT, after: 0 }), w[i], { fill: o.fill }); }) });
+        return C(P(String(c), { size: 16, bold: o.bold, align: i >= right ? d.AlignmentType.RIGHT : d.AlignmentType.LEFT, after: 0 }), w[i], { fill: o.fill }); }) });
     };
     var rows = [row(hd, { bold: true, fill: CREAM, head: true })];
-    data.items.forEach(function (x, i) { rows.push(row([i + 1, x.p, x.t || '—', x.size || '—', 'дана / шт.', x.q, money(x.c), money(x.q * x.c)])); });
-    var span = w.slice(0, 7).reduce(function (a, b) { return a + b; }, 0);
+    data.items.forEach(function (x, i) { rows.push(row([i + 1].concat(sp ? sp.row(x) : [x.p, x.t || '—', x.size || '—'], ['дана / шт.', x.q, money(x.c), money(x.q * x.c)]))); });
+    var last = w.length - 1, span = w.slice(0, last).reduce(function (a, b) { return a + b; }, 0);
     var tot = function (label, val, bold) {
-      return new d.TableRow({ children: [C(P(label, { bold: bold, size: 16, align: d.AlignmentType.RIGHT, after: 0 }), span, { span: 7 }), C(P(val, { bold: bold, size: 16, align: d.AlignmentType.RIGHT, after: 0 }), w[7])] });
+      return new d.TableRow({ children: [C(P(label, { bold: bold, size: 16, align: d.AlignmentType.RIGHT, after: 0 }), span, { span: last }), C(P(val, { bold: bold, size: 16, align: d.AlignmentType.RIGHT, after: 0 }), w[last])] });
     };
     rows.push(tot('Барлығы / Итого, теңге:', money(tt.sum), true));
     rows.push(s.vat ? tot('оның ішінде ҚҚС ' + tt.rate + '% / в т.ч. НДС ' + tt.rate + '%:', money(tt.vat, 2)) : tot('ҚҚС-сыз / Без НДС', '—'));

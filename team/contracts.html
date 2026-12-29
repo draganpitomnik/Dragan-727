@@ -31,14 +31,16 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
    <li><b>Проект → клиенту → номер.</b> Скачайте проект без номера и отправьте клиенту. Когда всё согласовано — «Зарегистрировать»: номер присвоится навсегда.</li>
   </ol>
  </div>
+ <div class="card"><h2>Что продаём</h2><div class="seg"><button type="button" data-kind="plants" aria-pressed="true"><b>Саженцы</b><br><small>обычный договор поставки растений</small></button><button type="button" data-kind="tools" aria-pressed="false"><b>Инструмент</b><br><small>секаторы, сучкорезы, запчасти LÖWE</small></button></div>
+ <p class="lock only-tools hidden">Договор на инструмент: обмен и возврат за 14 дней, замена или ремонт при браке, износ лезвий и наковаленок браком не считается. Растения сюда не добавляйте — на них отдельный договор.</p></div>
  <div class="card"><h2>1. Позиции</h2>
   <div id="order-box" class="order hidden"></div>
-  <p class="sub" id="pos-sub">Заявки нет — добавьте растения из прайса. Есть ссылка на заявку клиента? Вставьте её здесь.</p>
+  <p class="sub" id="pos-sub">Заявки нет — добавьте позиции из прайса. Есть ссылка на заявку клиента? Вставьте её здесь.</p>
   <div id="order-paste" class="grid"><label class="full">Ссылка на заявку клиента <small>(необязательно)</small><input id="order-link" type="url" placeholder="https://draganpitomnik.github.io/Dragan-727/z-…html#o=…"></label><div class="full"><button class="btn alt small" type="button" id="order-load">Загрузить заявку</button></div></div>
-  <div class="add-row"><b>Добавить позицию</b><div class="note" style="font-size:13px;color:var(--muted)">Начните вводить — появятся растения из прайса, цена подставится сама. Нет в прайсе (перекуп, под заказ)? Впишите название, тару и цену вручную. Название — как в стандарте: «Голубика высокорослая «Bluecrop»».</div>
+  <div class="add-row"><b>Добавить позицию</b><div class="note" style="font-size:13px;color:var(--muted)"><span class="only-plants">Начните вводить — появятся растения из прайса, цена подставится сама. Нет в прайсе (перекуп, под заказ)? Впишите название, тару и цену вручную. Название — как в стандарте: «Голубика высокорослая «Bluecrop»».</span><span class="only-tools hidden">Начните вводить модель или артикул (1.107) — появятся инструмент и запчасти из прайса LÖWE, подставится розничная цена. Для опта или скидки поправьте цену в спецификации.</span></div>
    <div class="add-grid">
-    <label class="ar-name">Растение <small>(из прайса или своё)</small><input id="add-name" list="catalog-list" autocomplete="off" placeholder="Голубика…"><datalist id="catalog-list"></datalist></label>
-    <label>Тара<input id="add-t" placeholder="C3"></label>
+    <label class="ar-name"><span id="add-name-t">Растение</span> <small>(из прайса или своё)</small><input id="add-name" list="catalog-list" autocomplete="off" placeholder="Голубика…"><datalist id="catalog-list"></datalist></label>
+    <label><span id="add-t-t">Тара</span><input id="add-t" placeholder="C3"></label>
     <label>Цена, ₸<input id="add-c" type="number" min="0" inputmode="numeric"></label>
     <label>Кол-во<input id="add-q" type="number" min="1" value="1" inputmode="numeric"></label>
     <button class="btn small" type="button" id="add-btn">Добавить</button>
@@ -76,7 +78,7 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
  </div>
 
  <div class="card"><h2>4. Спецификация №1</h2><p class="sub">Проверьте позиции: можно поправить размер, количество и цену (скидку согласуйте заранее) или удалить строку. Цены прайса <span id="vat-note">с НДС 16%</span>.</p>
-  <div style="overflow-x:auto"><table class="items"><thead><tr><th>№</th><th>Наименование и сорт</th><th class="hm">Тара</th><th>Размер</th><th class="r">Кол-во</th><th class="r">Цена, ₸</th><th class="r">Сумма</th><th></th></tr></thead><tbody id="items"><tr><td colspan="8" style="color:var(--muted)">Позиций пока нет — добавьте в шаге 1</td></tr></tbody></table></div>
+  <div style="overflow-x:auto"><table class="items"><thead><tr><th>№</th><th>Наименование</th><th class="hm" id="th-t">Тара</th><th class="only-plants">Размер</th><th class="r">Кол-во</th><th class="r">Цена, ₸</th><th class="r">Сумма</th><th></th></tr></thead><tbody id="items"><tr><td colspan="8" style="color:var(--muted)">Позиций пока нет — добавьте в шаге 1</td></tr></tbody></table></div>
   <div class="tot" id="totals"></div>
  </div>
 
@@ -94,6 +96,7 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
    <label>Стоимость доставки<select id="c-dcost"><option value="na">Не применяется</option><option value="included">Входит в цену</option><option value="separate">Отдельно, сумма</option><option value="buyer">За счёт покупателя</option></select></label>
    <label class="dsum-f">Сумма доставки, теңге<input id="c-dsum" type="number" min="0"></label>
   </div>
+  <label class="only-tools hidden" style="margin-top:10px">Обмен и возврат годного товара<select id="c-return"><option value="std">14 дней со дня получения (обычный случай)</option><option value="order">Привезён под заказ — обмен и возврат не предусмотрены</option></select><small>«Под заказ» — когда партию или модель везём специально под клиента. На брак это не влияет: брак меняем всегда.</small></label>
   <div class="grid" style="margin-top:10px">
    <label>Особые условия — по-русски <small>(если нет — пусто)</small><textarea id="c-sp-ru"></textarea></label>
    <label>Ерекше талаптар — қазақша <small>(обязательно, если есть русский текст)</small><textarea id="c-sp-kz"></textarea></label>
@@ -111,8 +114,9 @@ table.items{width:100%;border-collapse:collapse;font-size:14px}table.items th{ba
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.10/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/docx@9.8.1/dist/index.iife.js"></script>
-<script src="contracts/template.js"></script>
-<script src="contracts/settings.js"></script>
-<script src="contracts/docx-build.js"></script>
-<script src="contracts/app.js"></script>
+<script src="contracts/template.js?v=4"></script>
+<script src="contracts/template-tools.js?v=4"></script>
+<script src="contracts/settings.js?v=4"></script>
+<script src="contracts/docx-build.js?v=4"></script>
+<script src="contracts/app.js?v=4"></script>
 </body></html>
