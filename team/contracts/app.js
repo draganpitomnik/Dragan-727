@@ -195,10 +195,16 @@
     return { rows: rows, term: term, pct: pct, total: t.sum };
   }
 
+  // Телефон — того, кто оформляет; у администратора — менеджера из заявки, иначе запасной из settings.js
+  function contacts() {
+    var base = kind === 'tools' ? SET.toolsContacts : SET.sellerContacts, ph = SET.managerPhones || {};
+    var who = ph[me && me.name] ? me.name : Object.keys(ph).filter(function (n) { return order && String(order.m || '').indexOf(n) >= 0; })[0];
+    return { email: base.email, phone: ph[who] || base.phone };
+  }
   function collect(draft) {
     var b = buyer(), c = conds();
     return { kind: kind, seller: seller, draft: draft, buyer: b, items: items.map(function (x) { return { p: x.p, t: x.t, q: x.q, c: x.c, size: x.size }; }),
-      conds: c.rows, term: c.term, total: c.total, sellerContacts: kind === 'tools' ? SET.toolsContacts : SET.sellerContacts, ipTalon: SET.ipTalon,
+      conds: c.rows, term: c.term, total: c.total, sellerContacts: contacts(), ipTalon: SET.ipTalon,
       order: order ? { n: order.n, d: order.d, m: order.m, c: order.c } : null, inputs: snapshotInputs() };
   }
   function snapshotInputs() { var o = {}; document.querySelectorAll('#view-new input[id],#view-new select[id],#view-new textarea[id]').forEach(function (e) { if (e.id !== 'order-link') o[e.id] = e.value; }); return o; }
