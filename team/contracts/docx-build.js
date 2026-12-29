@@ -111,7 +111,7 @@
     };
     var bl = [b.nameKz + ' / ' + b.nameRu, 'БСН/ЖСН / БИН/ИИН: ' + (b.bin || '[ ]'), 'Мекенжайы / Адрес: ' + (b.address || '[ ]'),
       'Банк: ' + (b.bank || '[ ]'), 'ЖСК / ИИК: ' + (b.iik || '[ ]'), 'БСК / БИК: ' + (b.bik || '[ ]'), 'КБе: ' + (b.kbe || '[ ]'),
-      'E-mail: ' + (b.email || '[ ]'), 'WhatsApp / тел.: ' + (b.phone || '[ ]')];
+      'E-mail: ' + (b.email || '—'), 'WhatsApp / тел.: ' + (b.phone || '[ ]')];
     return T([new d.TableRow({ cantSplit: true, children: [
       C(col('ЖЕТКІЗУШІ / ПОСТАВЩИК', s.lines, s.sign), H), C(col('САТЫП АЛУШЫ / ПОКУПАТЕЛЬ', bl, b.signerName || '[ ]'), H)] })], [H, H]);
   }

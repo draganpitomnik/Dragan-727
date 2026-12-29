@@ -226,7 +226,7 @@
     if (!/^KZ[0-9A-Z]{18}$/i.test(v('b-iik'))) bad('b-iik', 'ИИК: KZ и 18 знаков');
     if (!/^[A-Z0-9]{8}([A-Z0-9]{3})?$/i.test(v('b-bik'))) bad('b-bik', 'БИК: 8 знаков');
     if (!/^\d{2}$/.test(v('b-kbe'))) bad('b-kbe', 'КБе: 2 цифры');
-    if (!/^\S+@\S+\.\S+$/.test(v('b-email'))) bad('b-email', 'E-mail для уведомлений');
+    if (v('b-email') && !/^\S+@\S+\.\S+$/.test(v('b-email'))) bad('b-email', 'E-mail с ошибкой — исправьте или оставьте пустым');
     if ((v('b-phone').replace(/\D/g, '')).length < 10) bad('b-phone', 'Телефон/WhatsApp');
     if (v('b-fio').split(/\s+/).length < 2) bad('b-fio', 'ФИО подписанта полностью');
     if (v('b-fio-gen').split(/\s+/).length < 2) bad('b-fio-gen', 'ФИО в родительном падеже');
