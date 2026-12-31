@@ -39,6 +39,7 @@
     'v-azsei6mqr7-v2.html': { key: 'price', title: 'Прайс', m: 'v', ownSticky: true },
     'z-pi1s0iv4ao-v2.html': { key: 'orders', title: 'Обработка заявки' },
     'z-pi1s0iv4ao-v3.html': { key: 'orders', title: 'Обработка заявки' },
+    'z-pi1s0iv4ao-v4.html': { key: 'orders', title: 'Обработка заявки (тест)' },
     'zayavka.html': { key: 'orders', title: 'Заявка клиента' },
     'orders.html': { key: 'orders', title: 'Заказы' },
     'order-new.html': { key: 'orders', title: 'Новый заказ' },

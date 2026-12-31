@@ -268,7 +268,7 @@
   function savePerson() {
     var to = v('p-to'), id = v('p-id'), dt = v('p-id-date'), by = v('p-id-by');
     if (!to || !id || !dt || !by) { msg('Заполните «Выдана», номер, дату и кем выдано удостоверение.', 'err'); return; }
-    var label = prompt('Как назвать в списке? Например: «Бакиев — водитель»', to.replace(/^(водителю|директору)\s+/i, '')); if (!label) return;
+    var label = prompt('Как назвать в списке? Например: «Иванов — водитель»', to.replace(/^(водителю|директору)\s+/i, '')); if (!label) return;
     var cur = people.find(function (p) { return p.id === v('p-person'); });
     var row = { label: label, to_text: to, id_no: id, id_date: dt, id_by: by };
     (cur ? client.from('doc_people').update(row).eq('id', cur.id) : client.from('doc_people').insert(row)).then(function (r) {

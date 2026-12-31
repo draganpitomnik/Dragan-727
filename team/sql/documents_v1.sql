@@ -125,8 +125,8 @@ grant execute on function public.dg_annul_document(uuid, text) to authenticated;
 -- 8. Люди, на которых выписываем НАШИ доверенности (водители, директор). Паспортные данные — только здесь.
 create table if not exists public.doc_people (
   id         uuid primary key default gen_random_uuid(),
-  label      text not null,            -- как видно в списке: «Бакиев (водитель)»
-  to_text    text not null,            -- «Выдана …» в дательном падеже: «водителю Бакиеву Жамбылу Адилбаевичу»
+  label      text not null,            -- как видно в списке: «Иванов (водитель)»
+  to_text    text not null,            -- «Выдана …» в дательном падеже: «водителю Иванову Ивану Ивановичу»
   id_no      text not null,
   id_date    date not null,
   id_by      text not null,
